@@ -416,7 +416,7 @@ table.material-table .material-ingredients td:last-child,
       </div>
 
       <div class="tbl-wrap" style="max-width:700px;">
-        <table class="material-edit-table">
+        <table class="material-edit-table pos-input-table" data-pos-cards>
           <thead>
             <tr>
               <th class="ingredient-col">Thành phần</th>

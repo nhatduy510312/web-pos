@@ -72,7 +72,7 @@ while ($r = $list->fetch_assoc()) {
 
   <!-- Detail table -->
   <div class="tbl-wrap">
-    <table class="tbl">
+    <table class="tbl" data-pos-cards>
       <thead>
         <tr>
           <th>Nhân viên</th>

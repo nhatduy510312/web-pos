@@ -75,16 +75,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <form method="post" autocomplete="off">
       <?= csrf_field() ?>
       <div class="form-group">
-        <label class="form-label">Mật khẩu hiện tại</label>
-        <input type="password" name="current_password" class="form-input" required autocomplete="current-password">
+        <label class="form-label" for="current-password">Mật khẩu hiện tại</label>
+        <input type="password" id="current-password" name="current_password" class="form-input" required autocomplete="current-password">
       </div>
       <div class="form-group">
-        <label class="form-label">Mật khẩu mới</label>
-        <input type="password" name="new_password" class="form-input" minlength="8" required autocomplete="new-password">
+        <label class="form-label" for="new-password">Mật khẩu mới</label>
+        <input type="password" id="new-password" name="new_password" class="form-input" minlength="8" required autocomplete="new-password">
       </div>
       <div class="form-group">
-        <label class="form-label">Nhập lại mật khẩu mới</label>
-        <input type="password" name="confirm_password" class="form-input" minlength="8" required autocomplete="new-password">
+        <label class="form-label" for="confirm-password">Nhập lại mật khẩu mới</label>
+        <input type="password" id="confirm-password" name="confirm_password" class="form-input" minlength="8" required autocomplete="new-password">
       </div>
       <button type="submit" class="btn btn-primary btn-block">Lưu mật khẩu mới</button>
     </form>

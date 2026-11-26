@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '/auth.php';
 require __DIR__ . '/config.php';
-requireRole('admin');
+requireRole(['admin', 'staff', 'user']);
 ?>
 <!doctype html>
 <html lang="vi">
@@ -17,6 +17,10 @@ requireRole('admin');
     .printer-feedback { margin-top: 10px; color: var(--s700); }
     .printer-feedback[data-error] { color: var(--err); }
     .print-pair-key { overflow-wrap: anywhere; margin-top: 10px; }
+    .printer-card [data-selected-printer] { overflow-wrap: anywhere; }
+    @media screen and (max-width: 640px) {
+      .printer-card summary { min-height: 44px; line-height: 1.4; padding: 11px 0; }
+    }
   </style>
 </head>
 <body>

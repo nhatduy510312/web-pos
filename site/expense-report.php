@@ -13,10 +13,105 @@ function expenseReportMoney(int $cents): string {
     $absolute=abs($cents);
     return ($cents<0?'-':'').number_format(intdiv($absolute,100),0,',','.').($absolute%100 ? ','.str_pad((string)($absolute%100),2,'0',STR_PAD_LEFT) : '').'đ';
 }
+
+function expenseReportPurchaseAccount(array &$accounts, array $row): int
+{
+    $id = (int)$row['created_by'];
+    $accounts[$id] ??= [
+        'username' => $row['username'],
+        'opening' => 0,
+        'advanced' => 0,
+        'spent' => 0,
+    ];
+    return $id;
+}
+
+function expenseReportOnlineRows(mysqli $db, string $from, string $until): ?array
+{
+    try {
+        $statement = $db->prepare(
+            'SELECT id, paid_date, item_name, amount, revision
+             FROM expense_online_orders
+             WHERE paid_date BETWEEN ? AND ? AND deleted_at IS NULL
+             ORDER BY paid_date, id'
+        );
+    } catch (mysqli_sql_exception $error) {
+        if ($error->getCode() === 1146) return null; // The migration has not been run yet.
+        throw $error;
+    }
+    $statement->bind_param('ss', $from, $until);
+    $statement->execute();
+    return $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+function expenseReportValidateOnline(array $form): string
+{
+    $date = $form['paid_date'];
+    if (!preg_match('/^([1-9][0-9]{3})-([0-9]{2})-([0-9]{2})$/D', $date, $parts)
+        || !checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1])) {
+        throw new InvalidArgumentException('Ngày thanh toán không hợp lệ.');
+    }
+
+    if ($form['item_name'] === '' || mb_strlen($form['item_name'], 'UTF-8') > 150) {
+        throw new InvalidArgumentException('Vui lòng nhập nội dung mua hàng, tối đa 150 ký tự.');
+    }
+    $raw = $form['amount'];
+    if (!preg_match('/^(?:[0-9]+|[0-9]{1,3}([.,])[0-9]{3}(?:\1[0-9]{3})*)$/D', $raw)) {
+        throw new InvalidArgumentException('Nhập số tiền bằng đồng, ví dụ 150000 hoặc 150.000.');
+    }
+    $digits = ltrim(str_replace(['.', ','], '', $raw), '0');
+    if ($digits === '' || strlen($digits) > 10) {
+        throw new InvalidArgumentException('Số tiền phải lớn hơn 0 và có tối đa 10 chữ số.');
+    }
+    return $digits;
+}
+
+function expenseReportSaveOnline(mysqli $db, array $form, int $adminId): void
+{
+    $amount = expenseReportValidateOnline($form);
+    if ($form['id'] === 0) {
+        if (!preg_match('/^[a-f0-9]{32}$/D', $form['request_key'])) {
+            throw new InvalidArgumentException('Biểu mẫu đã hết hạn. Vui lòng thử lưu lại.');
+        }
+        $statement = $db->prepare(
+            'INSERT INTO expense_online_orders
+                (paid_date, item_name, amount, created_by, request_key)
+             VALUES (?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE id = id'
+        );
+        $statement->bind_param('sssis', $form['paid_date'], $form['item_name'], $amount, $adminId, $form['request_key']);
+    } else {
+        $statement = $db->prepare(
+            'UPDATE expense_online_orders
+             SET paid_date = ?, item_name = ?, amount = ?, revision = revision + 1
+             WHERE id = ? AND revision = ? AND deleted_at IS NULL'
+        );
+        $statement->bind_param('sssii', $form['paid_date'], $form['item_name'], $amount, $form['id'], $form['revision']);
+    }
+    $statement->execute();
+    if ($form['id'] > 0 && $statement->affected_rows !== 1) {
+        throw new DomainException('Khoản chi đã được thay đổi. Hãy mở lại khoản chi trước khi lưu.');
+    }
+}
+
+function expenseReportRemoveOnline(mysqli $db, int $id, int $revision): void
+{
+    $statement = $db->prepare(
+        'UPDATE expense_online_orders SET deleted_at = CURRENT_TIMESTAMP, revision = revision + 1
+         WHERE id = ? AND revision = ? AND deleted_at IS NULL'
+    );
+    $statement->bind_param('ii', $id, $revision);
+    $statement->execute();
+    if ($statement->affected_rows !== 1) {
+        throw new DomainException('Khoản chi đã được thay đổi hoặc xóa. Vui lòng kiểm tra lại danh sách.');
+    }
+}
+
 function expenseReportRead(mysqli $db, DateTimeImmutable $month): array {
     // These database columns are DATE, so an inclusive last day also handles 9999-12.
     $from=$month->format('Y-m-d'); $until=$month->format('Y-m-t');
     $days=[]; $pending=[]; $cashTotal=0; $purchaseTotal=0; $pendingTotal=0; $itemCount=0; $purchaseCount=0;
+    $accounts = []; $advances = []; $advanceTotal = 0; $onlineTotal = 0; $onlineById = [];
     $emptyDay=function(): array {
         return [
             'has_closed_shift'=>false,
@@ -25,6 +120,8 @@ function expenseReportRead(mysqli $db, DateTimeImmutable $month): array {
             'cash_items'=>[],
             'purchase_total'=>0,
             'purchase_items'=>[],
+            'online_total'=>0,
+            'online_items'=>[],
             'amount'=>0,
         ];
     };
@@ -53,7 +150,7 @@ function expenseReportRead(mysqli $db, DateTimeImmutable $month): array {
         $statement->close();
 
         $statement=$db->prepare(
-            "SELECT p.id, p.purchase_date, p.supplier, p.item_name, p.quantity, p.unit,
+            "SELECT p.id, p.purchase_date, p.created_by, p.supplier, p.item_name, p.quantity, p.unit,
                     p.total_amount, p.note, u.username
              FROM purchase_entries p
              INNER JOIN users u ON u.id = p.created_by
@@ -68,20 +165,85 @@ function expenseReportRead(mysqli $db, DateTimeImmutable $month): array {
             $days[$date]['purchase_items'][]=$row;
             $days[$date]['purchase_total']+=$row['cents'];
             $purchaseTotal+=$row['cents']; $purchaseCount++;
+            $accountId = expenseReportPurchaseAccount($accounts, $row);
+            $accounts[$accountId]['spent'] += $row['cents'];
         }
         $statement->close();
-        foreach($days as &$day) $day['amount']=$day['cash_amount']+$day['purchase_total'];
+
+        $statement = $db->prepare(
+            'SELECT movements.created_by, u.username, SUM(movements.delta) AS opening
+             FROM (
+                 SELECT created_by, SUM(amount) AS delta FROM purchase_advances WHERE advance_date < ? GROUP BY created_by
+                 UNION ALL
+                 SELECT created_by, -SUM(total_amount) AS delta FROM purchase_entries WHERE purchase_date < ? GROUP BY created_by
+             ) movements
+             JOIN users u ON u.id = movements.created_by
+             GROUP BY movements.created_by, u.username
+             HAVING SUM(movements.delta) <> 0'
+        );
+        $statement->bind_param('ss', $from, $from);
+        $statement->execute();
+        foreach ($statement->get_result() as $row) {
+            $accountId = expenseReportPurchaseAccount($accounts, $row);
+            $accounts[$accountId]['opening'] = expenseReportCents($row['opening']);
+        }
+        $statement->close();
+
+        $statement = $db->prepare(
+            'SELECT a.advance_date, a.amount, a.note, a.created_by, u.username
+             FROM purchase_advances a
+             JOIN users u ON u.id = a.created_by
+             WHERE a.advance_date BETWEEN ? AND ?
+             ORDER BY a.advance_date DESC, a.id DESC'
+        );
+        $statement->bind_param('ss', $from, $until);
+        $statement->execute();
+        foreach ($statement->get_result() as $row) {
+            $row['cents'] = expenseReportCents($row['amount']);
+            $advances[] = $row;
+            $advanceTotal += $row['cents'];
+            $accountId = expenseReportPurchaseAccount($accounts, $row);
+            $accounts[$accountId]['advanced'] += $row['cents'];
+        }
+        $statement->close();
+
+        $onlineRows = expenseReportOnlineRows($db, $from, $until);
+        foreach ($onlineRows ?? [] as $row) {
+            $date = $row['paid_date'];
+            $days[$date] ??= $emptyDay();
+            $row['cents'] = expenseReportCents($row['amount']);
+            $days[$date]['online_items'][] = $row;
+            $days[$date]['online_total'] += $row['cents'];
+            $onlineTotal += $row['cents'];
+            $onlineById[(int)$row['id']] = $row;
+        }
+
+        foreach($days as &$day) $day['amount']=$day['cash_amount']+$day['purchase_total']+$day['online_total'];
         unset($day);
         ksort($days);
         $db->commit();
     } catch(Throwable $error) { $db->rollback(); throw $error; }
+    uasort($accounts, fn(array $a, array $b): int => strcasecmp($a['username'], $b['username']));
+    $openingTotal = array_sum(array_column($accounts, 'opening'));
+    foreach ($accounts as &$account) {
+        $account['remaining'] = $account['opening'] + $account['advanced'] - $account['spent'];
+    }
+    unset($account);
     return [
         'days'=>$days,
-        'total'=>$cashTotal+$purchaseTotal,
+        'total'=>$cashTotal+$purchaseTotal+$onlineTotal,
         'cash_total'=>$cashTotal,
         'purchase_total'=>$purchaseTotal,
         'item_count'=>$itemCount,
         'purchase_count'=>$purchaseCount,
+        'purchase_accounts'=>$accounts,
+        'purchase_opening'=>$openingTotal,
+        'purchase_advances'=>$advances,
+        'purchase_advanced'=>$advanceTotal,
+        'purchase_remaining'=>$openingTotal+$advanceTotal-$purchaseTotal,
+        'online_available'=>$onlineRows !== null,
+        'online_items'=>$onlineById,
+        'online_total'=>$onlineTotal,
         'pending'=>$pending,
         'pending_total'=>$pendingTotal,
     ];

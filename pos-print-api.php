@@ -8,10 +8,6 @@ requireRole(['admin', 'staff', 'user']);
 require __DIR__ . '/site/pos-receipt-print.php';
 
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
-$adminActions = ['station', 'pair', 'save', 'test'];
-if (in_array($action, $adminActions, true)) {
-    requireRole('admin');
-}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf_token'] ?? '';
     csrf_require(is_string($csrf) ? $csrf : '');

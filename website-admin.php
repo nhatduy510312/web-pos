@@ -30,7 +30,7 @@ function wa_form(string $action): void {global $state; echo csrf_field() . '<inp
 function wa_input(string $name,string $label,$value,string $type='text',int $max=200): void {echo '<label>'.wa_h($label).'<input name="'.wa_h($name).'" type="'.wa_h($type).'" value="'.wa_h($value).'" maxlength="'.$max.'" required></label>';}
 function wa_area(string $name,string $label,$value,int $max,int $rows=4): void {echo '<label>'.wa_h($label).'<textarea name="'.wa_h($name).'" maxlength="'.$max.'" rows="'.$rows.'" required>'.wa_h($value).'</textarea></label>';}
 ?>
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Quản trị website — Ghé</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="assets/website-admin.css?v=2"><script src="assets/website-admin.js?v=1" defer></script></head><body>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Quản trị website — Ghé</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="assets/website-admin.css?v=3"><script src="assets/website-admin.js?v=1" defer></script></head><body>
 <?php include __DIR__ . '/menu.php'; ?>
 <main class="wa"><header class="wa-heading"><div><h1>Website của Ghé</h1><p>Nội dung, ảnh và thực đơn dành cho khách.</p></div><a class="wa-button secondary" href="website-preview.php" target="_blank" rel="noopener">Xem trước bản nháp ↗</a></header>
 <?php if ($notice): ?><p class="wa-notice <?= wa_h($notice[0]) ?>" role="status"><?= wa_h($notice[1]) ?></p><?php endif; ?>

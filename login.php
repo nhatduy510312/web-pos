@@ -193,6 +193,13 @@ input::placeholder{color:#94a3b8;}
 .public-menu-link:focus-visible{outline:3px solid rgba(88,112,68,.22);outline-offset:2px;}
 .purchase-login-link{display:block;text-align:center;margin-top:14px;color:#166534;font-size:13px;font-weight:700;text-decoration:none}.purchase-login-link:hover{text-decoration:underline}
 .bakery-login-link{display:block;text-align:center;margin-top:10px;color:#7c2d12;font-size:13px;font-weight:700;text-decoration:none}.bakery-login-link:hover{text-decoration:underline}
+@media screen and (max-width: 520px) {
+  body { padding: 16px; min-height: 100dvh; }
+  .logo { margin-bottom: 18px; }
+  .card { padding: 18px; }
+  input, .submit, .public-menu-link { min-height: 44px; }
+  input { font-size: 16px; }
+}
 </style>
 </head>
 <body>

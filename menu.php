@@ -421,7 +421,8 @@ h1,h2,h3,h4 { font-weight: 700; line-height: 1.2; }
   body { background: white; }
 }
 </style>
-<link rel="stylesheet" href="assets/pos-nav.css?v=1">
+<link rel="stylesheet" href="assets/pos-nav.css?v=2">
+<link rel="stylesheet" href="assets/pos-responsive.css?v=2">
 
 <?php
 $financePages = ['cashbook_history.php', 'expense_report.php'];
@@ -433,7 +434,7 @@ $navUsername = (string)($_SESSION['username'] ?? ($_SESSION['name'] ?? 'Tài kho
 <nav class="nav" aria-label="Menu chính" data-pos-navigation data-csrf-token="<?= htmlspecialchars(csrf_token(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
   <a class="nav-brand" href="index.php" aria-label="GHÉ POS">☕ GHÉ</a>
   <div class="nav-sep"></div>
-  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="posNavigationMenu" aria-label="Mở menu" data-nav-toggle>☰</button>
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="posNavigationMenu" data-nav-toggle><span class="nav-toggle-icon" aria-hidden="true">☰</span> Menu</button>
 
   <div class="nav-menu" id="posNavigationMenu">
     <a href="index.php" class="<?= $_NAV_PAGE === 'index.php' ? 'active' : '' ?>">🛒 POS</a>
@@ -483,7 +484,7 @@ $navUsername = (string)($_SESSION['username'] ?? ($_SESSION['name'] ?? 'Tài kho
     <details class="nav-account <?= in_array($_NAV_PAGE, $accountPages, true) ? 'active' : '' ?>">
       <summary>👤 <span class="nav-user-name"><?= htmlspecialchars($navUsername, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span></summary>
       <div class="nav-dropdown">
-        <?php if ($_NAV_ROLE === 'admin'): ?>
+        <?php if (in_array($_NAV_ROLE, ['admin', 'staff', 'user'], true)): ?>
         <a href="printer-settings.php" class="<?= $_NAV_PAGE === 'printer-settings.php' ? 'active' : '' ?>">🖨 Cài đặt máy in</a>
         <?php endif; ?>
         <a href="change_password.php" class="<?= $_NAV_PAGE === 'change_password.php' ? 'active' : '' ?>">🔑 Đổi mật khẩu</a>
@@ -492,4 +493,5 @@ $navUsername = (string)($_SESSION['username'] ?? ($_SESSION['name'] ?? 'Tài kho
     </details>
   </div>
 </nav>
-<script src="assets/pos-nav.js?v=1" defer></script>
+<script src="assets/pos-nav.js?v=2" defer></script>
+<script src="assets/pos-responsive.js?v=2" defer></script>

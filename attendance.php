@@ -177,13 +177,13 @@ if ($isAdmin) {
           <label class="form-label">Giờ ra</label>
           <input type="time" name="check_out" class="form-input" required>
         </div>
-        <button type="submit" name="save" class="btn btn-primary" style="height:38px;">Lưu ca</button>
+        <button type="submit" name="save" class="btn btn-primary">Lưu ca</button>
       </div>
     </form>
   </div>
 
   <div class="tbl-wrap">
-    <table class="tbl">
+    <table class="tbl" data-pos-cards>
       <thead>
         <tr>
           <th>Ngày</th>
@@ -192,7 +192,7 @@ if ($isAdmin) {
           <th>Giờ vào</th>
           <th>Giờ ra</th>
           <th class="text-right">Số giờ</th>
-          <th></th>
+          <th>Thao tác</th>
         </tr>
       </thead>
       <tbody>
@@ -214,7 +214,7 @@ if ($isAdmin) {
           <td class="text-right"><?= number_format($row['work_hours'], 1) ?>h</td>
           <td>
             <form method="post" onsubmit="return confirm('Xóa ca này?')" style="margin:0;">
-              <button type="submit" name="delete" value="<?= (int)$row['id'] ?>" class="btn btn-sm btn-danger">🗑</button>
+              <button type="submit" name="delete" value="<?= (int)$row['id'] ?>" class="btn btn-sm btn-danger" aria-label="Xóa ca">🗑</button>
             </form>
           </td>
         </tr>

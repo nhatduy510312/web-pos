@@ -195,11 +195,11 @@ $isToday = $today === date('Y-m-d');
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Chốt ca — GHÉ Coffee</title>
 <style>
-.cb-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.cb-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .cb-summary { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; margin-bottom:14px; }
 .sum-item { background:var(--s50); border-radius:var(--r-sm); padding:12px 14px; border:1px solid var(--s200); }
 .sum-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--s400); }
-.sum-val { font-size:18px; font-weight:700; margin-top:4px; }
+.sum-val { font-size:18px; font-weight:700; margin-top:4px; overflow-wrap:anywhere; }
 .cb-section-title {
   margin:18px 0 10px;color:var(--s400);font-size:11px;font-weight:700;
   text-transform:uppercase;letter-spacing:.06em;
@@ -221,15 +221,30 @@ $isToday = $today === date('Y-m-d');
 }
 .list-item:last-child { border-bottom:none; }
 .li-amt { font-weight:700;color:var(--s900);white-space:nowrap; }
-.li-note { color:var(--s500);flex:1; }
+.li-note { color:var(--s500);flex:1;min-width:0;overflow-wrap:anywhere; }
+.cb-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .date-nav { display:flex;align-items:center;gap:8px; }
+.date-nav form { margin:0; min-width:0; }
 .date-nav a {
   padding:5px 10px;border-radius:var(--r-sm);background:var(--white);
   border:1px solid var(--s200);color:var(--s700);font-size:12px;
   font-weight:600;transition:var(--tr);
 }
 .date-nav a:hover { background:var(--s100); }
-@media(max-width:640px){ .cb-grid{grid-template-columns:1fr;} }
+.cb-transaction-form { display:grid; grid-template-columns:minmax(95px,130px) minmax(100px,1fr) auto; }
+.cb-transaction-form .form-input { width:100%; }
+@media screen and (max-width:900px) {
+  .date-nav a { display:inline-flex;align-items:center;min-height:44px; }
+}
+@media screen and (max-width:680px) {
+  .cb-grid { grid-template-columns:minmax(0,1fr); }
+  .cb-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .sum-item { padding:10px; }
+  .cb-transaction-form { grid-template-columns:minmax(88px,1fr) minmax(0,1.5fr); }
+  .cb-transaction-form .btn { grid-column:1/-1; }
+  .date-nav { flex-wrap:wrap; }
+  .date-nav a { padding-inline:8px; }
+}
 </style>
 </head>
 <body>
@@ -246,11 +261,11 @@ $isToday = $today === date('Y-m-d');
         <?php endif; ?>
       </h1>
     </div>
-    <div class="flex gap-8">
-      <div class="date-nav">
+    <div class="cb-actions">
+      <div class="date-nav" role="group" aria-label="Chọn ngày chốt ca">
         <a href="?date=<?= $prevDay ?>">‹ Hôm trước</a>
-        <form method="get" style="margin:0;">
-          <input type="date" name="date" class="form-input" style="width:auto;padding:5px 10px;font-size:13px;"
+        <form method="get">
+          <input type="date" name="date" class="form-input" aria-label="Ngày chốt ca"
                  value="<?= $today ?>" onchange="this.form.submit()">
         </form>
         <?php if (!$isToday): ?>
@@ -361,7 +376,7 @@ $isToday = $today === date('Y-m-d');
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">Số tiền</label>
-            <input type="text" name="amount" class="form-input money-input"
+            <input type="text" name="amount" class="form-input money-input" inputmode="numeric" aria-label="Tiền mặt đầu ca"
                    value="<?= number_format($openingCash) ?>" required style="width:160px;">
           </div>
           <button type="submit" name="save_opening" class="btn btn-primary">Lưu</button>
@@ -418,12 +433,12 @@ $isToday = $today === date('Y-m-d');
       <?php endif; ?>
 
       <?php if (!$closed): ?>
-      <form method="post" class="inline-form" style="border-top:1px solid var(--s100);margin-top:10px;padding-top:10px;">
+      <form method="post" class="inline-form cb-transaction-form" style="border-top:1px solid var(--s100);margin-top:10px;padding-top:10px;">
         <div>
-          <input type="text" name="amount" class="form-input money-input" placeholder="Số tiền" required style="width:130px;">
+          <input type="text" name="amount" class="form-input money-input" inputmode="numeric" aria-label="Số tiền chi" placeholder="Số tiền" required>
         </div>
-        <div style="flex:1;">
-          <input type="text" name="note" class="form-input" placeholder="Nội dung chi">
+        <div>
+          <input type="text" name="note" class="form-input" aria-label="Nội dung chi" placeholder="Nội dung chi">
         </div>
         <button type="submit" name="add_expense" class="btn btn-primary">+ Thêm</button>
       </form>
@@ -455,12 +470,12 @@ $isToday = $today === date('Y-m-d');
       <?php endif; ?>
 
       <?php if (!$closed): ?>
-      <form method="post" class="inline-form" style="border-top:1px solid var(--s100);margin-top:10px;padding-top:10px;">
+      <form method="post" class="inline-form cb-transaction-form" style="border-top:1px solid var(--s100);margin-top:10px;padding-top:10px;">
         <div>
-          <input type="text" name="amount" class="form-input money-input" placeholder="Số tiền" required style="width:130px;">
+          <input type="text" name="amount" class="form-input money-input" inputmode="numeric" aria-label="Số tiền nộp" placeholder="Số tiền" required>
         </div>
-        <div style="flex:1;">
-          <input type="text" name="note" class="form-input" placeholder="Nội dung nộp">
+        <div>
+          <input type="text" name="note" class="form-input" aria-label="Nội dung nộp" placeholder="Nội dung nộp">
         </div>
         <button type="submit" name="add_deposit" class="btn btn-primary">+ Thêm</button>
       </form>

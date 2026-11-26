@@ -1,0 +1,116 @@
+@media screen {
+  :where(.page-content) { max-width: 1680px; margin-inline: auto; }
+  .grid > *, .stats-grid > *, .page-hdr-left, .card, .tbl-wrap { min-width: 0; }
+  .page-hdr, .flex-b { flex-wrap: wrap; gap: 8px; }
+  .grid > .card, .cb-grid > .card { margin-top: 0; }
+  .page-hdr h1, .stat-value, .badge, .alert { overflow-wrap: anywhere; }
+  .stat-value { --pos-money-base-size: 26px; }
+  .sum-val { --pos-money-base-size: 18px; }
+  .page-content .money:is(.stat-value, .sum-val) {
+    font-size: var(--pos-fitted-money-size, var(--pos-money-base-size));
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .page-content :is(a, button, summary):focus-visible,
+  .pos-wrap button:focus-visible,
+  .mob-tab:focus-visible {
+    outline: 2px solid var(--p);
+    outline-offset: -2px;
+  }
+  .tbl-wrap { max-width: 100%; }
+
+  .report-filters .form-group { flex: 0 1 auto; min-width: 0; }
+  .report-filters .form-input { min-width: 0; }
+}
+
+@media screen and (max-width: 900px) {
+  .page-content { padding-inline: clamp(10px, 2.5vw, 18px); }
+  .page-content :is(.btn, .form-input, .form-select, .form-textarea) { min-height: 44px; }
+  .page-content :is(.form-input, .form-select, .form-textarea) { font-size: 16px; }
+  .page-content .btn { min-width: min(44px, 100%); height: auto; }
+
+  table[data-pos-ready],
+  .expense-report table[data-pos-ready] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  table[data-pos-ready] > colgroup { display: none; }
+  table[data-pos-ready] > caption { display: block; }
+  table[data-pos-ready] > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  table[data-pos-ready] > :is(tbody, tfoot) {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    background: var(--s50);
+  }
+  table[data-pos-ready] > :is(tbody, tfoot) > tr[data-pos-record]:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid var(--s200);
+    border-radius: var(--r-sm);
+    background: var(--white);
+  }
+  table[data-pos-ready] > :is(tbody, tfoot) > tr[data-pos-record] > :is(td, th) {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 0;
+    text-align: start !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  table[data-pos-ready] > :is(tbody, tfoot) > tr[data-pos-record] > :is(:first-child, [data-pos-wide]) {
+    grid-column: 1 / -1;
+  }
+  table[data-pos-ready] > :is(tbody, tfoot) > tr[data-pos-record] > :first-child:not([data-pos-wide]) {
+    border-bottom: 1px solid var(--s100);
+  }
+  table[data-pos-ready] > :is(tbody, tfoot) > tr[data-pos-record] > [data-pos-label]:not([data-pos-label=""])::before {
+    content: attr(data-pos-label);
+    display: block;
+    margin-bottom: 3px;
+    color: var(--s500);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .pos-input-table[data-pos-ready] :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+  .pos-input-table[data-pos-ready] button { min-width: 44px; min-height: 44px; }
+  .revenue-summary[data-pos-ready] > tbody > tr > td .revenue-period-link { min-height: 44px; }
+  .revenue-summary[data-pos-ready] > tbody > tr:is(.day-summary-row, .month-summary-row)[data-pos-record] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .revenue-summary[data-pos-ready] > tbody > tr:is(.day-summary-row, .month-summary-row) > td:first-child {
+    grid-column: span 2;
+  }
+  .revenue-summary[data-pos-ready] > tbody > tr:is(.day-summary-row, .month-summary-row) > td:nth-child(2) {
+    align-content: center;
+    border-bottom: 1px solid var(--s100);
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .page-content .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .page-content .stat-card { padding: 12px; }
+  .page-content .stat-value {
+    --pos-money-base-size: clamp(16px, 4.3vw, 22px);
+    font-size: var(--pos-money-base-size);
+  }
+  .page-content .card { padding: 12px; }
+  .page-content .page-hdr h1 { font-size: 19px; }
+  .report-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .report-filters .btn { grid-column: 1 / -1; }
+  .report-filters .form-input { width: 100%; padding-inline: 6px; }
+}

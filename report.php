@@ -224,7 +224,7 @@ if (isset($_GET['ajax_day'])) {
     $dayItemsByOrder = [];
     if ($dayOrders) {
         $itemStmt = $conn->prepare(
-            "SELECT oi.order_id,oi.qty,oi.unit_price,oi.note,p.name
+            "SELECT oi.*,p.name
              FROM order_items oi
              JOIN orders o ON o.id=oi.order_id
              LEFT JOIN products p ON p.id=oi.product_id
@@ -262,14 +262,14 @@ if (isset($_GET['ajax_day'])) {
             </div>
           </div>
           <div class="day-order-body">
-            <table class="detail-tbl">
+            <table class="detail-tbl" data-pos-cards>
               <thead><tr><th>Tên món</th><th>SL</th><th>Đơn giá</th><th class="text-right">Thành tiền</th></tr></thead>
               <tbody>
                 <?php foreach ($dayItemsByOrder[(int)$day_order['id']] ?? [] as $day_item): ?>
                 <tr>
                   <td>
                     <?= htmlspecialchars($day_item['name'] ?? 'Món đã xóa') ?>
-                    <?php if ($day_item['note']): ?><div class="text-muted text-sm">↳ <?= htmlspecialchars($day_item['note']) ?></div><?php endif; ?>
+                    <?php if (!empty($day_item['note'])): ?><div class="text-muted text-sm">↳ <?= htmlspecialchars($day_item['note']) ?></div><?php endif; ?>
                   </td>
                   <td><?= number_format($day_item['qty']) ?></td>
                   <td class="money"><?= number_format($day_item['unit_price']) ?>đ</td>
@@ -367,7 +367,7 @@ if (isset($_GET['ajax_month'])) {
       <span class="badge badge-blue"><?= number_format(count($month_days)) ?> ngày</span>
     </div>
     <div class="tbl-wrap month-days-wrap">
-      <table class="tbl revenue-summary month-days-table">
+      <table class="tbl revenue-summary month-days-table" data-pos-cards>
         <thead>
           <tr><th>Ngày</th><th>Số hóa đơn</th><th>Doanh thu</th><th>Tiền mặt</th><th>Chuyển khoản</th><th>Bakery</th><th>Bakery tiền mặt</th><th>Bakery chuyển khoản</th><th>Cafe</th><th>Cafe tiền mặt</th><th>Cafe chuyển khoản</th><th>Giảm giá</th></tr>
         </thead>
@@ -394,7 +394,7 @@ if (isset($_GET['ajax_month'])) {
             <td class="money"><?= number_format($month_day['cafe_bank']) ?>đ</td>
             <td class="money c-red"><?= number_format($month_day['discount_total']) ?>đ</td>
           </tr>
-          <tr class="day-detail-row" id="day-detail-<?= htmlspecialchars($month_day['period_key']) ?>">
+          <tr class="day-detail-row" id="day-detail-<?= htmlspecialchars($month_day['period_key']) ?>" hidden>
             <td colspan="12"><div class="day-detail-content"></div></td>
           </tr>
           <?php endforeach; ?>
@@ -422,17 +422,18 @@ if (isset($_GET['ajax_month'])) {
 .filter-pill:hover { background:var(--s100); color:var(--s700); }
 .filter-pill.active { background:var(--p); color:#fff; border-color:var(--p); }
 
-.detail-row { display:none; background:var(--s50); }
-.detail-row td { padding:0 !important; }
+.detail-row { background:var(--s50); }
+.detail-row > td { padding:0 !important; }
 .detail-inner { padding:14px 16px; border-top:1px solid var(--s200); }
 .detail-tbl { width:100%; border-collapse:collapse; font-size:12px; }
 .detail-tbl th { color:var(--s400); font-weight:700; text-transform:uppercase; letter-spacing:.04em; font-size:10px; padding:6px 0; border-bottom:1px solid var(--s200); }
 .detail-tbl td { padding:7px 0; border-bottom:1px solid var(--s100); color:var(--s700); }
 .detail-tbl tbody tr:last-child td { border:none; }
 .detail-foot { margin-top:10px; font-size:12px; line-height:2; }
-.revenue-summary { width:100%; table-layout:fixed; }
+.revenue-summary { width:100%; min-width:1020px; table-layout:fixed; }
 .revenue-summary > thead > tr > th,
-.revenue-summary > tbody > tr > td { text-align:center !important; vertical-align:middle; }
+.revenue-summary > tbody > tr > td { padding-inline:7px; text-align:center !important; vertical-align:middle; }
+.revenue-summary > thead > tr > th { white-space:normal; }
 .revenue-summary > tbody > tr.day-summary-row:hover,
 .revenue-summary > tbody > tr.month-summary-row:hover { background:var(--s50); }
 .revenue-period-link {
@@ -444,8 +445,7 @@ if (isset($_GET['ajax_month'])) {
 .revenue-period-link:hover { background:var(--p50); text-decoration:underline; }
 .revenue-period-link::after { content:'▾'; font-size:11px; transition:transform .2s ease; }
 .revenue-period-link[aria-expanded="true"]::after { transform:rotate(180deg); }
-.day-detail-row { display:none; background:var(--s50); }
-.month-detail-row { display:none; background:var(--s50); }
+.day-detail-row, .month-detail-row { background:var(--s50); }
 .revenue-summary > tbody > tr.day-detail-row > td,
 .revenue-summary > tbody > tr.month-detail-row > td { padding:0 !important; text-align:left !important; }
 .day-detail-content { padding:14px; border-top:1px solid var(--s200); }
@@ -464,6 +464,11 @@ if (isset($_GET['ajax_month'])) {
 @media (max-width:700px) {
   .day-order-head { align-items:flex-start; flex-direction:column; }
   .day-order-meta { justify-content:flex-start; }
+}
+@media screen and (max-width:900px) {
+  .filter-pill, .toggle-order { display:inline-flex; align-items:center; min-height:44px; }
+  .revenue-summary .month-detail-content, .revenue-summary .day-detail-content,
+  .detail-inner, .day-order-body { padding:8px; }
 }
 </style>
 </head>
@@ -491,25 +496,25 @@ if (isset($_GET['ajax_month'])) {
 
   <!-- Custom date form -->
   <div class="card no-print" style="margin-bottom:16px;">
-    <form method="get" class="form-row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;">
+    <form method="get" class="form-row report-filters">
       <input type="hidden" name="period" value="custom">
       <div class="form-group">
-        <label class="form-label">Từ ngày</label>
-        <input type="date" name="from" class="form-input" value="<?= $from ?>" style="width:auto;">
+        <label class="form-label" for="report-from">Từ ngày</label>
+        <input type="date" id="report-from" name="from" class="form-input" value="<?= $from ?>">
       </div>
       <div class="form-group">
-        <label class="form-label">Giờ</label>
-        <input type="time" name="from_time" class="form-input" value="<?= $from_time ?>" style="width:auto;">
+        <label class="form-label" for="report-from-time">Giờ bắt đầu</label>
+        <input type="time" id="report-from-time" name="from_time" class="form-input" value="<?= $from_time ?>">
       </div>
       <div class="form-group">
-        <label class="form-label">Đến ngày</label>
-        <input type="date" name="to" class="form-input" value="<?= $to ?>" style="width:auto;">
+        <label class="form-label" for="report-to">Đến ngày</label>
+        <input type="date" id="report-to" name="to" class="form-input" value="<?= $to ?>">
       </div>
       <div class="form-group">
-        <label class="form-label">Giờ</label>
-        <input type="time" name="to_time" class="form-input" value="<?= $to_time ?>" style="width:auto;">
+        <label class="form-label" for="report-to-time">Giờ kết thúc</label>
+        <input type="time" id="report-to-time" name="to_time" class="form-input" value="<?= $to_time ?>">
       </div>
-      <button type="submit" class="btn btn-primary" style="height:38px;">Xem</button>
+      <button type="submit" class="btn btn-primary">Xem</button>
     </form>
   </div>
 
@@ -582,7 +587,7 @@ if (isset($_GET['ajax_month'])) {
   </div>
 
   <div class="tbl-wrap" style="margin-bottom:20px;">
-    <table class="tbl revenue-summary">
+    <table class="tbl revenue-summary" data-pos-cards>
       <thead>
         <tr>
           <th><?= $group_by_month ? 'Tháng' : 'Ngày' ?></th>
@@ -634,11 +639,11 @@ if (isset($_GET['ajax_month'])) {
           <td class="text-right money c-red"><?= number_format($group['discount_total']) ?>đ</td>
         </tr>
         <?php if ($group_by_month): ?>
-        <tr class="month-detail-row" id="month-detail-<?= htmlspecialchars($group['period_key']) ?>">
+        <tr class="month-detail-row" id="month-detail-<?= htmlspecialchars($group['period_key']) ?>" hidden>
           <td colspan="12"><div class="month-detail-content"></div></td>
         </tr>
         <?php else: ?>
-        <tr class="day-detail-row" id="day-detail-<?= htmlspecialchars($group['period_key']) ?>">
+        <tr class="day-detail-row" id="day-detail-<?= htmlspecialchars($group['period_key']) ?>" hidden>
           <td colspan="12"><div class="day-detail-content"></div></td>
         </tr>
         <?php endif; ?>
@@ -663,7 +668,7 @@ if (isset($_GET['ajax_month'])) {
   </div>
 
   <div class="tbl-wrap" style="margin-bottom:20px;">
-    <table class="tbl">
+    <table class="tbl" data-pos-cards>
       <thead>
         <tr>
           <th>ID</th>
@@ -681,9 +686,9 @@ if (isset($_GET['ajax_month'])) {
         ?>
         <tr>
           <td>
-            <a href="#" class="toggle-order fw-600 c-blue" data-id="<?= $row['id'] ?>">
+            <button type="button" class="revenue-period-link toggle-order" aria-expanded="false" aria-controls="detail-<?= $row['id'] ?>">
               #<?= $row['id'] ?>
-            </a>
+            </button>
           </td>
           <td><?= $cname ?></td>
           <td class="fw-600"><?= htmlspecialchars($row['sold_by_name'] ?? '—') ?></td>
@@ -692,10 +697,10 @@ if (isset($_GET['ajax_month'])) {
           <td class="text-sm text-muted"><?= date('d/m H:i', strtotime($row['paid_at'])) ?></td>
           <td class="no-print">
             <div class="flex gap-4">
-              <a href="receipt.php?id=<?= $row['id'] ?>" target="_blank" class="btn btn-sm btn-secondary">🖨</a>
-              <a href="order_action.php?action=edit&id=<?= $row['id'] ?>" class="btn btn-sm btn-secondary">✏️</a>
+              <a href="receipt.php?id=<?= $row['id'] ?>" target="_blank" class="btn btn-sm btn-secondary" aria-label="In hóa đơn">🖨</a>
+              <a href="order_action.php?action=edit&id=<?= $row['id'] ?>" class="btn btn-sm btn-secondary" aria-label="Sửa hóa đơn">✏️</a>
               <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
-              <a href="#" class="btn btn-sm btn-danger"
+              <a href="#" class="btn btn-sm btn-danger" aria-label="Hủy hóa đơn"
                  onclick="if(confirm('Huỷ hóa đơn #<?= $row['id'] ?>?')){
                    const f=document.createElement('form');f.method='post';
                    f.action='order_action.php?action=delete&id=<?= $row['id'] ?>';
@@ -707,23 +712,23 @@ if (isset($_GET['ajax_month'])) {
             </div>
           </td>
         </tr>
-        <tr class="detail-row" id="detail-<?= $row['id'] ?>">
+        <tr class="detail-row" id="detail-<?= $row['id'] ?>" hidden>
           <td colspan="7">
             <div class="detail-inner">
               <?php
-              $stmt2 = $conn->prepare("SELECT oi.qty,oi.unit_price,oi.note,p.name FROM order_items oi LEFT JOIN products p ON p.id=oi.product_id WHERE oi.order_id=?");
+              $stmt2 = $conn->prepare("SELECT oi.*,p.name FROM order_items oi LEFT JOIN products p ON p.id=oi.product_id WHERE oi.order_id=?");
               $stmt2->bind_param("i", $row['id']);
               $stmt2->execute();
               $items = $stmt2->get_result();
               ?>
-              <table class="detail-tbl">
+              <table class="detail-tbl" data-pos-cards>
                 <thead><tr><th>Tên món</th><th>SL</th><th>Đơn giá</th><th class="text-right">Thành tiền</th></tr></thead>
                 <tbody>
                   <?php while ($item = $items->fetch_assoc()): ?>
                   <tr>
                     <td>
-                      <?= htmlspecialchars($item['name']) ?>
-                      <?php if ($item['note']): ?>
+                      <?= htmlspecialchars($item['name'] ?? 'Món đã xóa') ?>
+                      <?php if (!empty($item['note'])): ?>
                         <div class="text-muted text-sm">↳ <?= htmlspecialchars($item['note']) ?></div>
                       <?php endif; ?>
                     </td>
@@ -774,10 +779,10 @@ if (isset($_GET['ajax_month'])) {
 
 <script>
 document.querySelectorAll('.toggle-order').forEach(btn => {
-  btn.addEventListener('click', e => {
-    e.preventDefault();
-    const row = document.getElementById('detail-' + btn.dataset.id);
-    row.style.display = row.style.display === 'table-row' ? 'none' : 'table-row';
+  btn.addEventListener('click', () => {
+    const row = document.getElementById(btn.getAttribute('aria-controls'));
+    row.hidden = !row.hidden;
+    btn.setAttribute('aria-expanded', String(!row.hidden));
   });
 });
 
@@ -785,17 +790,10 @@ async function toggleRevenueDetail(btn, type) {
   const value = type === 'month' ? btn.dataset.month : btn.dataset.day;
   const row = document.getElementById(type + '-detail-' + value);
   const content = row.querySelector('.' + type + '-detail-content');
-  const isOpen = row.style.display === 'table-row';
-
-  if (isOpen) {
-    row.style.display = 'none';
-    btn.setAttribute('aria-expanded', 'false');
-    return;
-  }
-
-  row.style.display = 'table-row';
-  btn.setAttribute('aria-expanded', 'true');
-  if (row.dataset.loaded === 'true') return;
+  row.hidden = !row.hidden;
+  btn.setAttribute('aria-expanded', String(!row.hidden));
+  if (row.hidden || row.dataset.loaded === 'true' || row.dataset.loading === 'true') return;
+  row.dataset.loading = 'true';
 
   const loadingText = type === 'month'
     ? 'Đang tải doanh thu từng ngày...'
@@ -812,6 +810,8 @@ async function toggleRevenueDetail(btn, type) {
     row.dataset.loaded = 'true';
   } catch (error) {
     content.innerHTML = '<div class="day-orders-error">Không thể tải dữ liệu. Vui lòng thử lại.</div>';
+  } finally {
+    delete row.dataset.loading;
   }
 }
 

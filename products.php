@@ -550,7 +550,7 @@ if (!$newIngredientRows) {
 .product-create-card { width:100%; max-width:1080px; }
 .new-product-grid {
   display: grid;
-  grid-template-columns: minmax(280px, 2fr) minmax(130px, .7fr) minmax(180px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, .7fr) minmax(0, 1fr);
   gap: 10px;
   align-items: end;
 }
@@ -562,7 +562,7 @@ if (!$newIngredientRows) {
 .edit-input:focus, .edit-select:focus { border-color:var(--p); outline:none; background:var(--white); }
 .money-input  { text-align:right; font-weight:600; }
 .sort-input   { text-align:center; }
-.row-btns     { display:flex;gap:6px;align-items:center; }
+.row-btns     { display:flex;gap:6px;align-items:center;flex-wrap:wrap; }
 .row-btns .btn { min-height:40px;white-space:nowrap; }
 .product-list-width { width:100%;max-width:1080px; }
 .product-card-list { display:grid;gap:8px; }
@@ -628,26 +628,30 @@ if (!$newIngredientRows) {
 .new-save-row { display:flex; justify-content:flex-start; margin-top:12px; }
 .new-save-row .btn { min-width:220px;min-height:44px; }
 @media (max-width: 900px) {
-  .product-edit-card { grid-template-columns:150px minmax(200px,1fr) 115px 72px; }
+  .product-edit-card { grid-template-columns:150px minmax(0,1fr) 115px 72px; }
   .product-actions { grid-column:1/-1; }
+  .product-split-details summary, .edit-select, .edit-input { min-height:44px; }
+  .edit-select, .edit-input { font-size:16px; }
+}
+@media (max-width: 760px) {
+  .new-ingredient-row { grid-template-columns:repeat(2,minmax(0,1fr));padding:10px; }
+  .new-ingredient-row .ingredient-main { grid-column:1/-1; }
 }
 @media (max-width: 640px) {
   .page-hdr { margin-bottom:14px; }
   .product-create-card { padding:14px; }
-  .new-product-grid, .new-recipe-grid, .product-edit-card, .revenue-split-grid { grid-template-columns:1fr 1fr; }
+  .new-product-grid, .new-recipe-grid, .product-edit-card, .revenue-split-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .new-product-grid .name-field, .new-recipe-grid .recipe-name-field,
   .product-name-field, .product-category-field, .product-actions { grid-column:1/-1; }
   .optional-recipe-body { padding:12px; }
   .optional-recipe summary { padding:11px 12px; }
-  .new-ingredient-row { grid-template-columns:1fr 1fr;padding:10px; }
-  .new-ingredient-row .ingredient-main { grid-column:1/-1; }
   .ingredient-remove { align-self:end; }
   .prod-toolbar > * { width:100%!important;max-width:none!important; }
   .product-edit-card { padding:12px;gap:9px; }
   .edit-select, .edit-input, .new-product-grid .form-input,
   .new-product-grid .form-select, .new-recipe-grid .form-input,
   .new-recipe-grid .form-select, .new-ingredient-row .form-input { font-size:16px;min-height:44px; }
-  .row-btns { display:grid;grid-template-columns:1fr 1fr 1fr;width:100%; }
+  .row-btns { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%; }
   .row-btns .btn { width:100%;min-height:44px;padding:8px 6px; }
   .new-save-row .btn { width:100%; min-width:0; }
 }

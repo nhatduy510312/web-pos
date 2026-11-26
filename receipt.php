@@ -272,8 +272,8 @@ $prepItems = loadOrderPreparationItems($conn, $id);
     .prep-shell { padding: 16px 12px 112px; }
     .prep-grid { grid-template-columns: 1fr; }
     .prep-title { font-size: 21px; }
-    .prep-footer { display: grid; grid-template-columns: 1fr 1.35fr; }
-    .prep-action { width: 100%; padding-right: 10px; padding-left: 10px; }
+    .prep-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+    .prep-action { width: 100%; min-width: 0; padding-inline: 10px; }
   }
 }
 @media print {
@@ -292,9 +292,7 @@ $prepItems = loadOrderPreparationItems($conn, $id);
 <div class="print-tools no-print">
   <button type="button" id="posRetryPrint" hidden>Gửi lại lệnh in chưa thành công</button>
   <button type="button" id="posBrowserPrint">In bằng trình duyệt</button>
-  <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
   <a href="printer-settings.php">Cài đặt máy in</a>
-  <?php endif; ?>
   <a href="index.php">Về POS</a>
 </div>
 

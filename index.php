@@ -26,7 +26,7 @@ $products = $conn->query("
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>POS — GHÉ Coffee</title>
 <style>
@@ -35,10 +35,11 @@ $products = $conn->query("
    ════════════════════════════════ */
 .pos-wrap {
   display: grid;
-  grid-template-columns: 170px 1fr 300px;
+  grid-template-columns: minmax(132px, 170px) minmax(0, 1fr) minmax(270px, 300px);
   gap: 12px;
   padding: 12px 14px 20px;
   height: calc(100vh - 62px);
+  height: calc(100dvh - 62px);
   overflow: hidden;
 }
 
@@ -63,8 +64,9 @@ $products = $conn->query("
   padding: 10px; margin-bottom: 6px;
   cursor: pointer; text-align: center;
   border: 2px solid transparent; transition: var(--tr);
-  user-select: none;
+  user-select: none; font-family: inherit; min-width: 0;
 }
+.tbl-name, .tbl-badge, .tbl-cust { display: block; overflow-wrap: anywhere; }
 .tbl-empty    { background: var(--s100); color: var(--s500); }
 .tbl-empty:hover { background: var(--s200); color: var(--s700); }
 .tbl-occupied { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
@@ -80,7 +82,7 @@ $products = $conn->query("
 }
 .prod-toolbar { display: flex; gap: 8px; flex-shrink: 0; }
 .prod-search {
-  flex: 1; padding: 9px 14px;
+  flex: 1; min-width: 0; padding: 9px 14px;
   border: 1px solid var(--s200); border-radius: var(--r-sm);
   font-size: 13px; outline: none; background: var(--white);
   transition: var(--tr); font-family: var(--font);
@@ -111,7 +113,10 @@ $products = $conn->query("
   background: var(--white); border: 1px solid var(--s200);
   border-radius: var(--r-md); padding: 14px 12px;
   cursor: pointer; transition: var(--tr); text-align: center; user-select: none;
+  font-family: inherit; min-width: 0; overflow-wrap: anywhere;
 }
+.prod-name, .prod-price { display: block; }
+.prod-empty { grid-column: 1 / -1; padding: 20px 8px; text-align: center; color: var(--s500); }
 .prod-card:hover { border-color: var(--p-bd); background: var(--p-lt); transform: translateY(-1px); box-shadow: var(--sh-md); }
 .prod-card:active { transform: scale(.97); }
 .prod-name  { font-size: 13px; font-weight: 600; color: var(--s900); line-height: 1.3; }
@@ -122,7 +127,7 @@ $products = $conn->query("
 .col-cart {
   background: var(--white); border-radius: var(--r-lg);
   border: 1px solid var(--s200); box-shadow: var(--sh);
-  display: flex; flex-direction: column; overflow: hidden;
+  display: flex; flex-direction: column; overflow: auto;
 }
 .cart-hdr {
   padding: 14px 16px 10px;
@@ -136,7 +141,7 @@ $products = $conn->query("
 }
 .customer-input:focus { border-color: var(--p); box-shadow: 0 0 0 3px var(--p-lt); }
 .customer-input::placeholder { color: var(--s400); }
-.cart-items { flex: 1; overflow-y: auto; padding: 0 14px; scrollbar-width: thin; }
+.cart-items { flex: 1; min-height: 100px; overflow-y: auto; padding: 0 14px; scrollbar-width: thin; }
 .cart-item { padding: 10px 0; border-bottom: 1px solid var(--s100); }
 .cart-item:last-child { border-bottom: none; }
 .cart-item-name { font-size: 13px; font-weight: 600; color: var(--s900); }
@@ -193,7 +198,7 @@ $products = $conn->query("
 .change-box .c-val { font-size: 15px; font-weight: 700; color: var(--ok); }
 .pay-row { display: flex; gap: 6px; margin-bottom: 6px; }
 .pay-row label { font-size: 12px; color: var(--s500); font-weight: 600; margin-bottom: 4px; display: block; }
-.pay-row > div { flex: 1; }
+.pay-row > div { flex: 1; min-width: 0; }
 .checkout-btn {
   width: 100%; padding: 13px; background: var(--p); color: #fff;
   font-size: 15px; font-weight: 700; border: none; border-radius: var(--r-md);
@@ -207,13 +212,13 @@ $products = $conn->query("
    ════════════════════════════════ */
 .mob-tab-bar { display: none; }
 
-@media (max-width: 768px) {
+@media screen and (max-width: 900px) {
   /* Reset desktop layout */
   .pos-wrap {
     display: block;
     height: auto;
     overflow: visible;
-    padding: 8px 8px 80px; /* bottom padding for tab bar */
+    padding: 8px 8px calc(72px + env(safe-area-inset-bottom, 0px));
   }
 
   /* Each column becomes a panel, hidden by default */
@@ -232,13 +237,11 @@ $products = $conn->query("
   .col-products.mob-active,
   .col-cart.mob-active  { display: flex; flex-direction: column; }
 
-  .col-tables.mob-active  { display: block; max-height: calc(100vh - 160px); overflow-y: auto; }
-  .col-products.mob-active { min-height: calc(100vh - 160px); }
-  .col-cart.mob-active    { min-height: calc(100vh - 160px); }
+  .col-tables.mob-active { display: block; }
 
   /* Products grid: 2 cols on mobile */
   .prod-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 145px), 1fr));
     overflow-y: visible;
     max-height: none;
   }
@@ -255,7 +258,7 @@ $products = $conn->query("
     border-top: 1px solid var(--s200);
     box-shadow: 0 -4px 16px rgba(0,0,0,.08);
     z-index: 200;
-    padding: 4px 0 env(safe-area-inset-bottom, 4px);
+    padding: 4px env(safe-area-inset-right, 0px) calc(4px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px);
   }
   .mob-tab {
     flex: 1; display: flex; flex-direction: column;
@@ -280,7 +283,9 @@ $products = $conn->query("
   .mob-tab-badge.show { display: flex; }
 
   /* Bigger touch targets on mobile */
-  .qty-btn { width: 34px; height: 34px; font-size: 18px; }
+  .qty-btn { width: 44px; height: 44px; font-size: 18px; }
+  .cat-pill, .pay-method { min-height: 44px; }
+  .pos-wrap :is(input, select) { font-size: 16px; min-height: 44px; }
   .prod-card { padding: 12px 8px; }
   .prod-name { font-size: 12px; }
   .prod-price { font-size: 13px; }
@@ -288,7 +293,8 @@ $products = $conn->query("
 
   /* Table grid: 2 cols */
   .col-tables { padding: 12px; }
-  .table-btn { display: inline-block; width: calc(50% - 4px); margin: 3px; vertical-align: top; }
+  .table-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); gap: 8px; }
+  .table-btn { margin: 0; min-height: 64px; }
 }
 </style>
 </head>
@@ -297,15 +303,15 @@ $products = $conn->query("
 
 <!-- Mobile tab bar -->
 <div class="mob-tab-bar">
-  <button class="mob-tab active" id="tabTables" onclick="mobTab('tables')">
+  <button class="mob-tab active" id="tabTables" type="button" aria-controls="colTables" aria-pressed="true" onclick="mobTab('tables')">
     <span class="tab-icon">🪑</span>
     Bàn
   </button>
-  <button class="mob-tab" id="tabProducts" onclick="mobTab('products')">
+  <button class="mob-tab" id="tabProducts" type="button" aria-controls="colProducts" aria-pressed="false" onclick="mobTab('products')">
     <span class="tab-icon">🍹</span>
     Thực đơn
   </button>
-  <button class="mob-tab" id="tabCart" onclick="mobTab('cart')">
+  <button class="mob-tab" id="tabCart" type="button" aria-controls="colCart" aria-pressed="false" onclick="mobTab('cart')">
     <span class="tab-icon">🛒</span>
     <span id="cartTabBadge" class="mob-tab-badge"></span>
     Đơn
@@ -317,25 +323,27 @@ $products = $conn->query("
   <!-- ── Tables ── -->
   <div class="col-tables mob-active" id="colTables">
     <div class="col-tables-hdr">🪑 Bàn</div>
-    <?php
-    include 'inc_tables.php';
-    renderTablesHtml($conn);
-    ?>
+    <div class="table-grid" id="tableGrid">
+      <?php
+      include 'inc_tables.php';
+      renderTablesHtml($conn);
+      ?>
+    </div>
   </div>
 
   <!-- ── Products ── -->
   <div class="col-products" id="colProducts">
     <div class="prod-toolbar">
-      <input type="text" id="search" class="prod-search" placeholder="🔍 Tìm món...">
+      <input type="search" id="search" class="prod-search" aria-label="Tìm món" placeholder="🔍 Tìm món...">
     </div>
 
     <div class="cat-pills" id="catPills">
-      <button class="cat-pill active" onclick="filterCat('all')">Tất cả</button>
+      <button type="button" class="cat-pill active" data-cat="all" aria-pressed="true">Tất cả</button>
       <?php
       $cats = $conn->query("SELECT * FROM categories ORDER BY name");
       while ($cat = $cats->fetch_assoc()):
       ?>
-      <button class="cat-pill" onclick="filterCat('<?= $cat['id'] ?>')">
+      <button type="button" class="cat-pill" data-cat="<?= (int)$cat['id'] ?>" aria-pressed="false">
         <?= htmlspecialchars($cat['name']) ?>
       </button>
       <?php endwhile; ?>
@@ -347,17 +355,18 @@ $products = $conn->query("
       while ($row = $products->fetch_assoc()):
         if ($curCat !== $row['category_name']) {
           $curCat = $row['category_name'];
-          echo '<div class="cat-label">' . htmlspecialchars($curCat) . '</div>';
+          echo '<div class="cat-label" data-cat="' . (int)$row['category_id'] . '">' . htmlspecialchars($curCat) . '</div>';
         }
       ?>
-      <div class="prod-card product-item"
-           data-cat="<?= $row['category_id'] ?>"
-           data-name="<?= strtolower(htmlspecialchars($row['name'])) ?>"
-           onclick="addItem(<?= $row['id'] ?>,'<?= htmlspecialchars($row['name'],ENT_QUOTES) ?>',<?= $row['price'] ?>)">
-        <div class="prod-name"><?= htmlspecialchars($row['name']) ?></div>
-        <div class="prod-price"><?= number_format($row['price']) ?>đ</div>
-      </div>
+      <button type="button" class="prod-card product-item"
+              data-cat="<?= (int)$row['category_id'] ?>"
+              data-name="<?= htmlspecialchars($row['name'], ENT_QUOTES) ?>"
+              onclick="addItem(<?= (int)$row['id'] ?>)">
+        <span class="prod-name"><?= htmlspecialchars($row['name']) ?></span>
+        <span class="prod-price"><?= number_format($row['price']) ?>đ</span>
+      </button>
       <?php endwhile; ?>
+      <p class="prod-empty" id="prodEmpty" role="status" hidden>Không tìm thấy món phù hợp.</p>
     </div>
   </div>
 
@@ -369,7 +378,7 @@ $products = $conn->query("
         <span id="tableLabel" class="badge badge-gray">Chưa chọn bàn</span>
       </div>
       <input type="text" id="customerName" class="customer-input"
-             placeholder="Tên khách..." oninput="saveCustomerName()">
+             aria-label="Tên khách" placeholder="Tên khách..." oninput="saveCustomerName()">
     </div>
 
     <div class="cart-items" id="cartItems">
@@ -383,11 +392,11 @@ $products = $conn->query("
       </div>
 
       <div class="discount-row">
-        <select id="discountType" onchange="calcDiscount()">
+        <select id="discountType" aria-label="Kiểu giảm giá" onchange="calcDiscount()">
           <option value="amount">💵 Giảm tiền</option>
           <option value="percent">% Giảm %</option>
         </select>
-        <input type="number" id="discountValue" min="0" placeholder="0" oninput="calcDiscount()">
+        <input type="number" id="discountValue" min="0" inputmode="decimal" aria-label="Mức giảm giá" placeholder="0" oninput="calcDiscount()">
       </div>
       <div class="discount-info">
         <span>Giảm giá</span>
@@ -399,14 +408,14 @@ $products = $conn->query("
       </div>
 
       <div class="pay-methods">
-        <div class="pay-method active" data-val="cash" onclick="selectPay('cash')">💵 TM</div>
-        <div class="pay-method" data-val="bank" onclick="selectPay('bank')">🏦 CK</div>
-        <div class="pay-method" data-val="mixed" onclick="selectPay('mixed')">🔀 Hỗn hợp</div>
+        <button type="button" class="pay-method active" data-val="cash" aria-label="Tiền mặt" aria-pressed="true" onclick="selectPay('cash')">💵 TM</button>
+        <button type="button" class="pay-method" data-val="bank" aria-label="Chuyển khoản" aria-pressed="false" onclick="selectPay('bank')">🏦 CK</button>
+        <button type="button" class="pay-method" data-val="mixed" aria-pressed="false" onclick="selectPay('mixed')">🔀 Hỗn hợp</button>
       </div>
 
       <div class="pay-section" id="cashSection">
         <input type="text" id="cashReceived" class="pay-input"
-               placeholder="Tiền khách đưa" oninput="formatMoney(this);calcChange()">
+               inputmode="numeric" aria-label="Tiền khách đưa" placeholder="Tiền khách đưa" oninput="formatMoney(this);calcChange()">
         <div class="change-box mt-8">
           <span class="c-label">Tiền thừa</span>
           <span class="c-val money" id="changeAmt">0đ</span>
@@ -416,12 +425,12 @@ $products = $conn->query("
       <div class="pay-section" id="mixedSection" style="display:none">
         <div class="pay-row">
           <div>
-            <label>💵 Tiền mặt</label>
-            <input type="text" id="mixedCash" class="pay-input" placeholder="0" oninput="formatMoney(this)">
+            <label for="mixedCash">💵 Tiền mặt</label>
+            <input type="text" id="mixedCash" class="pay-input" inputmode="numeric" placeholder="0" oninput="formatMoney(this)">
           </div>
           <div>
-            <label>🏦 Chuyển khoản</label>
-            <input type="text" id="mixedBank" class="pay-input" placeholder="0" oninput="formatMoney(this)">
+            <label for="mixedBank">🏦 Chuyển khoản</label>
+            <input type="text" id="mixedBank" class="pay-input" inputmode="numeric" placeholder="0" oninput="formatMoney(this)">
           </div>
         </div>
       </div>
@@ -437,12 +446,16 @@ const CSRF = '<?= csrf_token() ?>';
 let tableId = null;
 let orderId = null;
 let payMode = 'cash';
-const isMobile = () => window.innerWidth <= 768;
+const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
 
 /* ── Mobile tabs ── */
 function mobTab(tab) {
-  document.querySelectorAll('.mob-tab').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  const activeId = 'tab' + tab.charAt(0).toUpperCase() + tab.slice(1);
+  document.querySelectorAll('.mob-tab').forEach(button => {
+    const active = button.id === activeId;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
   document.getElementById('colTables').classList.toggle('mob-active', tab === 'tables');
   document.getElementById('colProducts').classList.toggle('mob-active', tab === 'products');
   document.getElementById('colCart').classList.toggle('mob-active', tab === 'cart');
@@ -494,7 +507,7 @@ function refreshTables() {
   fetch('table_status.php?v=' + Date.now())
     .then(r => r.text())
     .then(html => {
-      document.querySelector('.col-tables').innerHTML = html;
+      $id('tableGrid').innerHTML = html;
       if (tableId) {
         const el = $id('table_' + tableId);
         if (el) el.classList.add('selected');
@@ -503,7 +516,7 @@ function refreshTables() {
 }
 
 /* ── Add item ── */
-function addItem(pid, name, price) {
+function addItem(pid) {
   if (!tableId) {
     if (isMobile()) {
       alert('Chọn bàn trước (tab Bàn)');
@@ -557,14 +570,14 @@ function renderCart() {
           <div class="cart-item">
             <div class="cart-item-name">${esc(item.name)}</div>
             <input class="cart-item-note" type="text"
-                   placeholder="Ghi chú..."
+                   aria-label="Ghi chú món" placeholder="Ghi chú..."
                    value="${esc(item.note ?? '')}"
                    onchange="updateNote(${item.id},this.value)">
             <div class="cart-item-row">
               <div class="qty-ctrl">
-                <button class="qty-btn" onclick="updateQty(${item.id},'minus')">−</button>
+                <button type="button" class="qty-btn" aria-label="Giảm số lượng" onclick="updateQty(${item.id},'minus')">−</button>
                 <span class="qty-num">${item.qty}</span>
-                <button class="qty-btn" onclick="updateQty(${item.id},'plus')">+</button>
+                <button type="button" class="qty-btn" aria-label="Tăng số lượng" onclick="updateQty(${item.id},'plus')">+</button>
               </div>
               <span class="cart-item-price money">${fmt(item.qty * item.unit_price)}đ</span>
             </div>
@@ -617,6 +630,7 @@ function selectPay(mode) {
   payMode = mode;
   document.querySelectorAll('.pay-method').forEach(e => {
     e.classList.toggle('active', e.dataset.val === mode);
+    e.setAttribute('aria-pressed', String(e.dataset.val === mode));
   });
   $id('cashSection').style.display  = mode === 'cash'  ? 'block' : 'none';
   $id('mixedSection').style.display = mode === 'mixed' ? 'block' : 'none';
@@ -644,38 +658,33 @@ function removeAccents(s) {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
           .replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 }
-$id('search').addEventListener('keyup', function() {
-  const kw = removeAccents(this.value.trim());
-  let lastLabel = null;
-  document.querySelectorAll('#prodGrid > *').forEach(el => {
-    if (el.classList.contains('cat-label')) {
-      lastLabel = el;
-      el.style.display = kw ? 'none' : '';
-      return;
-    }
-    const match = !kw || removeAccents(el.dataset.name || '').includes(kw);
-    el.style.display = match ? '' : 'none';
-    if (match && lastLabel && kw) lastLabel.style.display = '';
-  });
-});
+let activeCategory = 'all';
+const productButtons = document.querySelectorAll('.product-item');
+const categoryLabels = document.querySelectorAll('.cat-label');
+const categoryButtons = document.querySelectorAll('.cat-pill');
 
-function filterCat(catId) {
-  document.querySelectorAll('.cat-pill').forEach(b => {
-    b.classList.toggle('active', b.getAttribute('onclick').includes("'" + catId + "'"));
+function filterProducts() {
+  const keyword = removeAccents($id('search').value.trim());
+  const visibleCategories = new Set();
+  productButtons.forEach(button => {
+    const inCategory = activeCategory === 'all' || button.dataset.cat === activeCategory;
+    const matches = inCategory && removeAccents(button.dataset.name).includes(keyword);
+    button.hidden = !matches;
+    if (matches) visibleCategories.add(button.dataset.cat);
   });
-  document.querySelectorAll('.product-item').forEach(el => {
-    el.style.display = catId === 'all' || el.dataset.cat == catId ? '' : 'none';
-  });
-  document.querySelectorAll('.cat-label').forEach(el => {
-    let next = el.nextElementSibling;
-    let visible = false;
-    while (next && !next.classList.contains('cat-label')) {
-      if (next.style.display !== 'none') visible = true;
-      next = next.nextElementSibling;
-    }
-    el.style.display = visible ? '' : 'none';
-  });
+  categoryLabels.forEach(label => { label.hidden = !visibleCategories.has(label.dataset.cat); });
+  $id('prodEmpty').hidden = visibleCategories.size > 0;
 }
+$id('search').addEventListener('input', filterProducts);
+categoryButtons.forEach(button => button.addEventListener('click', () => {
+  activeCategory = button.dataset.cat;
+  categoryButtons.forEach(candidate => {
+    candidate.classList.toggle('active', candidate === button);
+    candidate.setAttribute('aria-pressed', String(candidate === button));
+  });
+  filterProducts();
+}));
+filterProducts();
 
 /* ── Checkout ── */
 function checkout() {

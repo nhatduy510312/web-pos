@@ -81,6 +81,18 @@ $categories = $conn->query("
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Danh mục — GHÉ Coffee</title>
+<style>
+.category-row { display:flex;align-items:flex-end;gap:8px;padding:8px 0;border-bottom:1px solid var(--s100); }
+.category-edit { display:flex;align-items:center;gap:8px;flex:1;min-width:0; }
+.category-edit .form-input { flex:1;min-width:0; }
+.category-counts { display:flex;flex-wrap:wrap;gap:4px; }
+.category-row .btn { min-width:36px; }
+@media screen and (max-width:1000px) {
+  .category-edit { display:grid;grid-template-columns:minmax(0,1fr) auto; }
+  .category-edit .form-input { grid-column:1/-1; }
+}
+@media screen and (max-width:900px) { .category-row .btn { min-width:44px; } }
+</style>
 </head>
 <body>
 <?php include 'menu.php'; ?>
@@ -115,7 +127,7 @@ $categories = $conn->query("
       <form method="post" class="form-row">
         <?= csrf_field() ?>
         <div class="form-group" style="flex:1;">
-          <input type="text" name="name" class="form-input" placeholder="Tên danh mục" required>
+          <input type="text" name="name" class="form-input" aria-label="Tên danh mục mới" placeholder="Tên danh mục" required>
         </div>
         <button type="submit" name="add" class="btn btn-primary">Thêm</button>
       </form>
@@ -125,22 +137,24 @@ $categories = $conn->query("
     <div class="card">
       <div class="section-title">📋 Danh sách (<?= $categories->num_rows ?>)</div>
       <?php while ($row = $categories->fetch_assoc()): ?>
-      <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--s100);">
-        <form method="post" style="display:flex;gap:8px;flex:1;align-items:center;margin:0;">
+      <div class="category-row">
+        <form method="post" class="category-edit">
           <?= csrf_field() ?>
           <input type="hidden" name="id" value="<?= $row['id'] ?>">
-          <input type="text" name="name" class="form-input" style="flex:1;"
+          <input type="text" name="name" class="form-input" aria-label="Tên danh mục"
                  value="<?= htmlspecialchars($row['name']) ?>" required>
-          <span class="badge badge-gray"><?= $row['prod_count'] ?> món</span>
-          <?php if ((int)$row['hidden_count'] > 0): ?>
-          <span class="badge badge-gray" title="Các món này sẽ được tách khỏi danh mục khi xóa"><?= $row['hidden_count'] ?> đã ẩn</span>
-          <?php endif; ?>
+          <div class="category-counts">
+            <span class="badge badge-gray"><?= $row['prod_count'] ?> món</span>
+            <?php if ((int)$row['hidden_count'] > 0): ?>
+            <span class="badge badge-gray" title="Các món này sẽ được tách khỏi danh mục khi xóa"><?= $row['hidden_count'] ?> đã ẩn</span>
+            <?php endif; ?>
+          </div>
           <button type="submit" name="update" class="btn btn-sm btn-success">Lưu</button>
         </form>
         <form method="post" style="margin:0;">
           <?= csrf_field() ?>
           <button type="submit" name="delete" value="<?= $row['id'] ?>"
-                  class="btn btn-sm btn-danger"
+                  class="btn btn-sm btn-danger" aria-label="Xóa danh mục <?= htmlspecialchars($row['name'], ENT_QUOTES) ?>"
                   onclick="return confirm('Xóa danh mục này?')"
                   <?= $row['prod_count'] > 0 ? 'disabled title="Có món đang dùng"' : '' ?>>🗑</button>
         </form>

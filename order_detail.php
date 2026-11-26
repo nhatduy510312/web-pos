@@ -62,7 +62,7 @@ $pmLabel = match ($order['payment_method']) {
     <div class="card">
       <div class="section-title">🛒 Danh sách món</div>
       <div class="tbl-wrap" style="margin-top:10px;">
-        <table class="tbl">
+        <table class="tbl" data-pos-cards>
           <thead>
             <tr>
               <th>Tên món</th>

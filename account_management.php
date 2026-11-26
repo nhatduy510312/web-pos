@@ -271,7 +271,33 @@ $loginResultLabels = [
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="favicon.svg"><title>Quản lý tài khoản — GHÉ</title>
 <style>
-.account-layout{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}.account-table{min-width:1180px}.account-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}.account-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.account-portal-links{display:flex;gap:8px;flex-wrap:wrap}.account-stats{margin-bottom:16px}@media(max-width:850px){.account-layout{grid-template-columns:1fr}}@media(max-width:700px){.account-table{min-width:0}.account-responsive{border:0;overflow:visible}.account-responsive .tbl,.account-responsive tbody,.account-responsive tr,.account-responsive td{display:block;width:100%}.account-responsive thead{display:none}.account-responsive tr{margin-bottom:10px;border:1px solid var(--s200);border-radius:12px;background:#fff;overflow:hidden}.account-responsive td{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:8px;padding:9px 11px}.account-responsive td:before{content:attr(data-label);font-size:10px;font-weight:700;text-transform:uppercase;color:var(--s500)}.account-responsive td.account-empty{display:block}.account-responsive td.account-empty:before{display:none}.account-actions{flex-wrap:wrap;white-space:normal}.account-actions form{display:inline-flex}.account-portal-links{width:100%}.account-portal-links .btn{flex:1}}
+.account-layout { display:grid;grid-template-columns:minmax(280px,330px) minmax(0,1fr);gap:16px;align-items:start; }
+.account-layout > * { min-width:0; }
+.account-table { min-width:1020px; }
+.account-actions, .account-tabs, .account-portal-links { display:flex;flex-wrap:wrap;gap:8px; }
+.account-actions { gap:6px;align-items:center; }
+.account-tabs { margin-bottom:14px; }
+.account-stats { margin-bottom:16px; }
+@media screen and (max-width: 1300px) {
+  .account-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen and (max-width: 900px) {
+  .account-table { min-width:0; }
+  .account-responsive { border:0;overflow:visible; }
+  .account-responsive :is(.tbl, tbody, tr, td) { display:block;width:100%; }
+  .account-responsive thead { display:none; }
+  .account-responsive tr { margin-bottom:10px;border:1px solid var(--s200);border-radius:12px;background:var(--white);overflow:hidden; }
+  .account-responsive td { display:grid;grid-template-columns:minmax(88px,110px) minmax(0,1fr);align-items:center;gap:8px;padding:9px 11px; }
+  .account-responsive td::before { content:attr(data-label);font-size:10px;font-weight:700;text-transform:uppercase;color:var(--s500); }
+  .account-responsive td.account-empty { display:block; }
+  .account-responsive td.account-empty::before { display:none; }
+  .account-responsive :is(input, select) { max-width:100%; }
+  .account-actions form { display:inline-flex; }
+}
+@media screen and (max-width: 520px) {
+  .account-portal-links { width:100%; }
+  .account-portal-links .btn { flex:1; }
+}
 </style></head><body>
 <?php include 'menu.php'; ?>
 <main class="page-content">
@@ -315,7 +341,7 @@ $loginResultLabels = [
 </section></div>
 <section style="margin-top:20px">
 <div class="section-title">🔐 100 lần đăng nhập gần nhất</div>
-<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Thời gian</th><th>Khu vực</th><th>Tài khoản / Nhân viên</th><th>Kết quả</th><th>IP</th><th>Thiết bị</th></tr></thead><tbody>
+<div class="tbl-wrap"><table class="tbl" data-pos-cards><thead><tr><th>Thời gian</th><th>Khu vực</th><th>Tài khoản / Nhân viên</th><th>Kết quả</th><th>IP</th><th>Thiết bị</th></tr></thead><tbody>
 <?php if (!$loginHistory): ?><tr><td colspan="6"><div class="empty-state">Chưa có lịch sử đăng nhập.</div></td></tr><?php endif; ?>
 <?php foreach ($loginHistory as $history):
     $historyRole = (string)($history['role'] ?? '');

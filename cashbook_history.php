@@ -46,7 +46,8 @@ $list = $conn->query("SELECT * FROM cashbook_history ORDER BY report_date DESC")
   </div>
 
   <div class="tbl-wrap">
-    <table class="tbl cashbook-history">
+    <table class="tbl cashbook-history" data-pos-cards
+           data-pos-columns="Ngày|Tiền mặt đầu ca|Doanh thu tiền mặt|Doanh thu chuyển khoản|Chi tiền|Nộp doanh thu|Tiền mặt cuối ca">
       <colgroup>
         <col style="width:12%">
         <col style="width:14%">

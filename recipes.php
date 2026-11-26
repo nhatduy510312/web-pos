@@ -407,7 +407,7 @@ foreach ($products as $product) {
 }
 .recipe-form-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 2fr) minmax(130px, .8fr) minmax(180px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 1fr);
   gap: 10px;
 }
 .ingredient-editor {
@@ -468,9 +468,9 @@ foreach ($products as $product) {
   line-height: 1.7;
   white-space: normal;
 }
-@media (max-width: 900px) {
-  .recipe-layout { grid-template-columns: 1fr; }
-  .recipe-sidebar, .recipe-category-sidebar { position: static; }
+@media (max-width: 1260px) {
+  .recipe-layout { grid-template-columns: minmax(210px, 260px) minmax(0, 1fr); }
+  .recipe-category-sidebar { grid-column: 1 / -1; position: static; }
   .recipe-categories {
     display: flex;
     gap: 6px;
@@ -483,6 +483,11 @@ foreach ($products as $product) {
     border-radius: var(--r-sm);
     box-shadow: none;
   }
+}
+@media (max-width: 900px) {
+  .recipe-layout { grid-template-columns: minmax(0, 1fr); }
+  .recipe-sidebar { position: static; }
+  .recipe-category { min-height: 44px; }
   .recipe-products { max-height: 280px; }
 }
 @media (max-width: 640px) {
@@ -656,7 +661,7 @@ foreach ($products as $product) {
         </div>
 
         <div class="tbl-wrap">
-          <table class="ingredient-editor">
+          <table class="ingredient-editor pos-input-table" data-pos-cards>
             <thead>
               <tr>
                 <th>Nguyên liệu</th>
@@ -715,7 +720,7 @@ foreach ($products as $product) {
       <div class="section-title">Nguyên liệu và định lượng</div>
       <?php if (!empty($selectedRecipe['ingredients'])): ?>
       <div class="tbl-wrap" style="margin-bottom:18px;">
-        <table class="ingredient-editor recipe-view-table">
+        <table class="ingredient-editor recipe-view-table" data-pos-cards>
           <thead>
             <tr>
               <th>Nguyên liệu</th>

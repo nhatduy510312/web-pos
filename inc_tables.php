@@ -9,7 +9,6 @@ function renderTablesHtml($conn)
     $tables = $conn->query("
         SELECT
             t.id, t.table_name,
-            o.id          AS order_id,
             o.customer_name,
             o.total_amount,
             (SELECT SUM(qty) FROM order_items WHERE order_id = o.id) AS total_items
@@ -19,29 +18,28 @@ function renderTablesHtml($conn)
     ");
 
     while ($t = $tables->fetch_assoc()) {
-        $busy  = !empty($t['order_id']);
+        $items = (int)($t['total_items'] ?? 0);
+        $busy  = $items > 0;
         $id    = (int)$t['id'];
         $name  = htmlspecialchars($t['table_name'], ENT_QUOTES);
         $cname = htmlspecialchars($t['customer_name'] ?? '', ENT_QUOTES);
-        $items = (int)($t['total_items'] ?? 0);
         $amt   = $busy ? number_format($t['total_amount']) : '';
 
         $stateClass = $busy ? 'tbl-occupied' : 'tbl-empty';
-        $stateLabel = $busy ? 'Có khách' : 'Trống';
         ?>
-        <div class="table-btn <?= $stateClass ?>"
+        <button type="button" class="table-btn <?= $stateClass ?>"
              id="table_<?= $id ?>"
              onclick="selectTable(<?= $id ?>)">
-          <div class="tbl-name"><?= $name ?></div>
+          <span class="tbl-name"><?= $name ?></span>
           <?php if ($busy): ?>
-            <div class="tbl-badge"><?= $items ?> món · <?= $amt ?> đ</div>
+            <span class="tbl-badge"><?= $items ?> món · <?= $amt ?> đ</span>
             <?php if ($cname): ?>
-              <div class="tbl-cust">👤 <?= $cname ?></div>
+              <span class="tbl-cust">👤 <?= $cname ?></span>
             <?php endif; ?>
           <?php else: ?>
-            <div class="tbl-badge"><?= $stateLabel ?></div>
+            <span class="tbl-badge">Trống</span>
           <?php endif; ?>
-        </div>
+        </button>
         <?php
     }
 }
