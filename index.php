@@ -7,7 +7,19 @@ $products = $conn->query("
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
     WHERE p.status = 1
-    ORDER BY c.name, p.sort_order, p.name
+    ORDER BY
+        c.name,
+        CASE
+            WHEN LOWER(TRIM(c.name))='bakery' AND p.name REGEXP '^[0-9]+[.]' THEN 0
+            ELSE 1
+        END,
+        CASE
+            WHEN LOWER(TRIM(c.name))='bakery' AND p.name REGEXP '^[0-9]+[.]'
+                THEN CAST(SUBSTRING_INDEX(p.name, '.', 1) AS UNSIGNED)
+            ELSE p.sort_order
+        END,
+        p.sort_order,
+        p.name
 ");
 ?>
 <!DOCTYPE html>

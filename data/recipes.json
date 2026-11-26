@@ -558,11 +558,7 @@
             "name": "MATCHA SỮA KEM",
             "type": "drink",
             "category": "MATCHA",
-            "instructions": "Tầng đầu: Sữa tươi + sữa đặc + đường > khuấy đều\nTầng trên: rich cao + rich lùn + bột matcha dùng máy lớn đánh đều bằng ly inox thành lớp kem có độ sệt",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 65
-            },
+            "instructions": "Tầng đầu: Sữa tươi + sữa đặc + đường > khuấy đều\r\nTầng trên: 10 rich cao + 20 rich lùn + bột matcha 2gr dùng máy lớn đánh đều bằng ly inox thành lớp kem có độ sệt",
             "ingredients": [
                 {
                     "name": "Đường",
@@ -587,8 +583,19 @@
                     "amount": "10",
                     "unit": "rich cao",
                     "sort_order": 4
+                },
+                {
+                    "name": "Rich lùn",
+                    "amount": "20",
+                    "unit": "Rich lùn",
+                    "sort_order": 5
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 65
+            },
+            "updated_at": "2026-11-24T13:03:48+07:00"
         },
         "kombucha-nhan": {
             "name": "KOMBUCHA NHÃN",
@@ -2492,5 +2499,5 @@
             "variant": ""
         }
     ],
-    "updated_at": "2026-11-15T09:08:17+07:00"
+    "updated_at": "2026-11-24T13:03:48+07:00"
 }

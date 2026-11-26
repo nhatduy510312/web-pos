@@ -1,0 +1,26 @@
+@page { size: 80mm auto; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 80mm;
+  margin: auto;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  padding: 12px 10px 20px;
+  color: #000;
+  background: #fff;
+}
+.center { text-align: center; }
+.right  { text-align: right; }
+.bold   { font-weight: bold; }
+.lg     { font-size: 14px; }
+.xl     { font-size: 16px; }
+hr.dashed { border: none; border-top: 1px dashed #000; margin: 8px 0; }
+hr.solid  { border: none; border-top: 1px solid #000; margin: 8px 0; }
+table { width: 100%; border-collapse: collapse; }
+td    { padding: 3px 0; vertical-align: top; }
+.shop-name { font-size: 17px; font-weight: bold; letter-spacing: .05em; }
+.inv-label { font-size: 11px; letter-spacing: .08em; margin-top: 3px; }
+.item-row td:first-child { width: 60%; }
+.item-row td:last-child  { text-align: right; }
+.item-note { font-size: 10px; color: #555; padding-left: 8px; }
+.footer { text-align: center; font-size: 11px; letter-spacing: .04em; margin-top: 10px; line-height: 1.8; }

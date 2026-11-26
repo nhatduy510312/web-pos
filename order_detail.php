@@ -51,7 +51,7 @@ $pmLabel = match ($order['payment_method']) {
       </p>
     </div>
     <div class="flex gap-8">
-      <a href="receipt.php?id=<?= $order_id ?>" target="_blank" class="btn btn-secondary btn-sm">🖨 In hóa đơn</a>
+      <a href="receipt.php?id=<?= $order_id ?>" target="_blank" class="btn btn-secondary btn-sm">🖨 Xem / in hóa đơn</a>
       <a href="report.php" class="btn btn-ghost btn-sm">← Quay lại</a>
     </div>
   </div>

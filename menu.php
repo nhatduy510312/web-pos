@@ -427,7 +427,7 @@ h1,h2,h3,h4 { font-weight: 700; line-height: 1.2; }
 $financePages = ['cashbook_history.php', 'expense_report.php'];
 $productPages = ['products.php', 'categories.php', 'recipes.php', 'ingredients.php'];
 $peoplePages = ['attendance.php', 'salary_report.php', 'account_management.php'];
-$accountPages = ['change_password.php'];
+$accountPages = ['change_password.php', 'printer-settings.php'];
 $navUsername = (string)($_SESSION['username'] ?? ($_SESSION['name'] ?? 'Tài khoản'));
 ?>
 <nav class="nav" aria-label="Menu chính" data-pos-navigation data-csrf-token="<?= htmlspecialchars(csrf_token(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
@@ -483,6 +483,9 @@ $navUsername = (string)($_SESSION['username'] ?? ($_SESSION['name'] ?? 'Tài kho
     <details class="nav-account <?= in_array($_NAV_PAGE, $accountPages, true) ? 'active' : '' ?>">
       <summary>👤 <span class="nav-user-name"><?= htmlspecialchars($navUsername, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span></summary>
       <div class="nav-dropdown">
+        <?php if ($_NAV_ROLE === 'admin'): ?>
+        <a href="printer-settings.php" class="<?= $_NAV_PAGE === 'printer-settings.php' ? 'active' : '' ?>">🖨 Cài đặt máy in</a>
+        <?php endif; ?>
         <a href="change_password.php" class="<?= $_NAV_PAGE === 'change_password.php' ? 'active' : '' ?>">🔑 Đổi mật khẩu</a>
         <a href="logout.php" class="logout-link" onclick="return confirm('Đăng xuất khỏi hệ thống?')">🚪 Đăng xuất</a>
       </div>

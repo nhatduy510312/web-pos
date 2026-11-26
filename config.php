@@ -24,5 +24,9 @@ require_once __DIR__ . '/account_security.php';
 enforceAccountSession($conn);
 
 require_once __DIR__ . '/shift_guard.php';
-$autoClosedShifts = autoCloseDueShifts($conn);
-enforceClosedShiftForApi($conn);
+$autoClosedShifts = [];
+// Polling print status and reprinting a paid order are independent of shift closing.
+if (!defined('POS_PRINT_API') || !POS_PRINT_API) {
+    $autoClosedShifts = autoCloseDueShifts($conn);
+    enforceClosedShiftForApi($conn);
+}

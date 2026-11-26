@@ -2,64 +2,33 @@
 include 'auth.php';
 include 'config.php';
 require_once __DIR__ . '/recipe_helpers.php';
+require_once __DIR__ . '/site/pos-receipt-print.php';
+requireRole(['admin', 'staff', 'user']);
 
 $id = (int)($_GET['id'] ?? 0);
 if ($id <= 0) die('Hóa đơn không hợp lệ');
 
-/* BUG FIX: use prepared statements instead of string interpolation */
-$stmt = $conn->prepare("SELECT * FROM orders WHERE id=?");
-$stmt->bind_param("i", $id); $stmt->execute();
-$order = $stmt->get_result()->fetch_assoc();
-if (!$order) die('Không tìm thấy hóa đơn');
+$receipt = posPrintReceipt($conn, $id);
+if (!$receipt) die('Không tìm thấy hóa đơn');
+[$order, $items] = $receipt;
 
-$stmt = $conn->prepare("
-    SELECT oi.*, p.name FROM order_items oi
-    LEFT JOIN products p ON oi.product_id=p.id
-    WHERE oi.order_id=?
-");
-$stmt->bind_param("i", $id); $stmt->execute();
-$items = $stmt->get_result();
-
-$prepItems = loadOrderPreparationItems($conn, $id);
 $discount = (float)($order['discount_amount'] ?? 0);
 $subtotal = $order['total_amount'] + $discount;
+
+$prepItems = loadOrderPreparationItems($conn, $id);
 ?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hóa đơn #<?= $id ?></title>
+<link rel="stylesheet" href="assets/receipt-slip.css?v=1">
 <style>
-@page { size: 80mm auto; margin: 0; }
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  width: 80mm;
-  margin: auto;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 12px;
-  padding: 12px 10px 20px;
-  color: #000;
-  background: #fff;
-}
-.center { text-align: center; }
-.right  { text-align: right; }
-.bold   { font-weight: bold; }
-.lg     { font-size: 14px; }
-.xl     { font-size: 16px; }
-hr.dashed { border: none; border-top: 1px dashed #000; margin: 8px 0; }
-hr.solid  { border: none; border-top: 1px solid #000; margin: 8px 0; }
-table { width: 100%; border-collapse: collapse; }
-td    { padding: 3px 0; vertical-align: top; }
-.shop-name { font-size: 17px; font-weight: bold; letter-spacing: .05em; }
-.inv-label { font-size: 11px; letter-spacing: .08em; margin-top: 3px; }
-.item-row td:first-child { width: 60%; }
-.item-row td:last-child  { text-align: right; }
-.item-note { font-size: 10px; color: #555; padding-left: 8px; }
-.footer { text-align: center; font-size: 11px; letter-spacing: .04em; margin-top: 10px; line-height: 1.8; }
-
 /* Screen preview */
 @media screen {
   body {
+    max-width: calc(100vw - 20px);
     box-shadow: 0 0 20px rgba(0,0,0,.15);
     margin: 20px auto;
     padding: 16px;
@@ -82,10 +51,18 @@ td    { padding: 3px 0; vertical-align: top; }
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    width: 80mm;
     margin: 0 auto 12px;
   }
   .recipe-btn { background: #0f766e; }
+  .print-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+  .print-tools button, .print-tools a {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 6px;
+    padding: 6px 8px; color: #1e293b; font: inherit; cursor: pointer;
+  }
+  .receipt-print-status { font: 13px/1.5 system-ui, sans-serif; margin-bottom: 10px; }
+  .receipt-print-status:empty { display: none; }
+  .print-btn:disabled { opacity: .65; cursor: wait; }
+  .receipt-print-status[data-error] { color: #b91c1c; }
   .prep-overlay {
     position: fixed;
     inset: 0;
@@ -300,85 +277,28 @@ td    { padding: 3px 0; vertical-align: top; }
   }
 }
 @media print {
-  .screen-actions, .prep-overlay { display: none !important; }
+  .no-print { display: none !important; }
 }
 </style>
 </head>
 <body>
 
 <div class="screen-actions no-print">
-  <button class="print-btn" type="button" onclick="printReceiptAgain()">🖨️ In hóa đơn</button>
+  <button class="print-btn" type="button" id="posPrintReceipt">🖨️ In hóa đơn</button>
   <button class="print-btn recipe-btn" type="button" onclick="showPreparationSheet()">📋 Phiếu chế biến</button>
 </div>
-
-<!-- Header -->
-<div class="center">
-  <div class="shop-name">GHÉ COFFEE AND TEA</div>
-  <div class="inv-label">HÓA ĐƠN BÁN HÀNG</div>
-  <div style="margin-top:4px;font-size:11px;">Mã HĐ: #<?= $id ?></div>
-  <div style="font-size:11px;"><?= date('d/m/Y H:i', strtotime($order['paid_at'] ?? $order['created_at'])) ?></div>
-  <?php if (!empty($order['customer_name'])): ?>
-  <div style="font-size:11px;margin-top:2px;">👤 <?= htmlspecialchars($order['customer_name']) ?></div>
+<div id="posPrintStatus" class="receipt-print-status no-print" role="status" aria-live="polite"
+     data-order-id="<?= $id ?>" data-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>"></div>
+<div class="print-tools no-print">
+  <button type="button" id="posRetryPrint" hidden>Gửi lại lệnh in chưa thành công</button>
+  <button type="button" id="posBrowserPrint">In bằng trình duyệt</button>
+  <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+  <a href="printer-settings.php">Cài đặt máy in</a>
   <?php endif; ?>
+  <a href="index.php">Về POS</a>
 </div>
 
-<hr class="dashed">
-
-<!-- Items -->
-<table>
-  <?php while ($item = $items->fetch_assoc()):
-    $amt = $item['qty'] * $item['unit_price'];
-  ?>
-  <tr class="item-row">
-    <td>
-      <span class="bold"><?= htmlspecialchars($item['name']) ?></span><br>
-      <span style="font-size:11px;"><?= $item['qty'] ?> x <?= number_format($item['unit_price']) ?>đ</span>
-      <?php if (!empty($item['note'])): ?>
-      <div class="item-note">↳ <?= htmlspecialchars($item['note']) ?></div>
-      <?php endif; ?>
-    </td>
-    <td class="right bold"><?= number_format($amt) ?>đ</td>
-  </tr>
-  <?php endwhile; ?>
-</table>
-
-<hr class="dashed">
-
-<!-- Totals -->
-<table>
-  <tr><td>Tổng tiền hàng</td><td class="right"><?= number_format($subtotal) ?>đ</td></tr>
-  <?php if ($discount > 0): ?>
-  <tr><td>Giảm giá<?= $order['discount_type']==='percent' ? ' ('.$order['discount_value'].'%)' : '' ?></td>
-      <td class="right">- <?= number_format($discount) ?>đ</td></tr>
-  <?php endif; ?>
-</table>
-
-<hr class="solid">
-
-<table>
-  <tr>
-    <td class="bold lg">THANH TOÁN</td>
-    <td class="right bold xl"><?= number_format($order['total_amount']) ?>đ</td>
-  </tr>
-</table>
-
-<div style="margin-top:8px;font-size:11px;line-height:1.8;">
-  <?php if ($order['payment_method'] === 'cash'): ?>
-  💵 Tiền mặt: <b><?= number_format($order['cash_amount']) ?>đ</b>
-  <?php elseif ($order['payment_method'] === 'bank'): ?>
-  🏦 Chuyển khoản: <b><?= number_format($order['bank_amount']) ?>đ</b>
-  <?php else: ?>
-  💵 Tiền mặt: <b><?= number_format($order['cash_amount']) ?>đ</b><br>
-  🏦 Chuyển khoản: <b><?= number_format($order['bank_amount']) ?>đ</b>
-  <?php endif; ?>
-</div>
-
-<hr class="dashed">
-
-<div class="footer">
-  Cảm ơn quý khách!<br>
-  Hẹn gặp lại 💚
-</div>
+<?php require __DIR__ . '/site/pos-receipt-slip.php'; ?>
 
 <section class="prep-overlay no-print" id="preparationSheet" hidden aria-hidden="true">
   <div class="prep-shell">
@@ -496,7 +416,7 @@ td    { padding: 3px 0; vertical-align: top; }
   </div>
 
   <footer class="prep-footer">
-    <button type="button" class="prep-action prep-action-secondary" onclick="printReceiptAgain()">
+    <button type="button" class="prep-action prep-action-secondary" data-pos-print-again>
       🖨️ In lại hóa đơn
     </button>
     <button type="button" class="prep-action prep-action-primary" onclick="closePreparationSheet()">
@@ -527,23 +447,11 @@ function closePreparationSheet() {
   window.location.href = 'index.php';
 }
 
-function printReceiptAgain() {
-  hidePreparationSheet();
-  setTimeout(function() {
-    window.print();
-  }, 80);
-}
-
-window.addEventListener('load', function() {
-  // Auto-print after 500ms so page renders first
-  setTimeout(function() {
-    window.print();
-  }, 500);
-});
-
 window.addEventListener('afterprint', function() {
   setTimeout(showPreparationSheet, 120);
 });
 </script>
+<script src="assets/pos-print-client.js?v=1"></script>
+<script src="assets/pos-receipt-print.js?v=2"></script>
 </body>
 </html>
