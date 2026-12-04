@@ -255,22 +255,24 @@ if (isset($_GET['ajax_day'])) {
             </div>
           </div>
           <div class="day-order-body">
-            <table class="detail-tbl" data-pos-cards>
-              <thead><tr><th>Tên món</th><th>SL</th><th>Đơn giá</th><th class="text-right">Thành tiền</th></tr></thead>
-              <tbody>
-                <?php foreach ($dayItemsByOrder[(int)$day_order['id']] ?? [] as $day_item): ?>
-                <tr>
-                  <td>
-                    <?= htmlspecialchars($day_item['name'] ?? 'Món đã xóa') ?>
-                    <?php if (!empty($day_item['note'])): ?><div class="text-muted text-sm">↳ <?= htmlspecialchars($day_item['note']) ?></div><?php endif; ?>
-                  </td>
-                  <td><?= number_format($day_item['qty']) ?></td>
-                  <td class="money"><?= number_format($day_item['unit_price']) ?>đ</td>
-                  <td class="text-right money fw-600"><?= number_format($day_item['qty'] * $day_item['unit_price']) ?>đ</td>
-                </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
+            <div class="detail-tbl-wrap">
+              <table class="detail-tbl">
+                <thead><tr><th scope="col">Tên món</th><th scope="col">SL</th><th scope="col">Đơn giá</th><th scope="col" class="text-right">Thành tiền</th></tr></thead>
+                <tbody>
+                  <?php foreach ($dayItemsByOrder[(int)$day_order['id']] ?? [] as $day_item): ?>
+                  <tr>
+                    <td>
+                      <?= htmlspecialchars($day_item['name'] ?? 'Món đã xóa') ?>
+                      <?php if (!empty($day_item['note'])): ?><div class="text-muted text-sm">↳ <?= htmlspecialchars($day_item['note']) ?></div><?php endif; ?>
+                    </td>
+                    <td><?= number_format($day_item['qty']) ?></td>
+                    <td class="money"><?= number_format($day_item['unit_price']) ?>đ</td>
+                    <td class="text-right money fw-600"><?= number_format($day_item['qty'] * $day_item['unit_price']) ?>đ</td>
+                  </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
             <div class="day-order-totals">
               <span>💵 Tiền mặt: <b class="money"><?= number_format($day_order['cash_amount']) ?>đ</b></span>
               <span>🏦 Chuyển khoản: <b class="money"><?= number_format($day_order['bank_amount']) ?>đ</b></span>
@@ -541,6 +543,11 @@ foreach ($product_sales as $area => $sales) {
   .filter-pill, .toggle-order { display:inline-flex; align-items:center; min-height:44px; }
   .revenue-summary .month-detail-content, .revenue-summary .day-detail-content,
   .detail-inner, .day-order-body { padding:8px; }
+  .detail-tbl-wrap { overflow-x:auto; }
+  .detail-tbl > :is(thead, tbody) > tr > :is(th, td) { padding:6px 4px; }
+  .detail-tbl > :is(thead, tbody) > tr > :first-child { overflow-wrap:anywhere; }
+  .detail-tbl > :is(thead, tbody) > tr > :not(:first-child) { width:1%; text-align:right; white-space:nowrap; }
+  .detail-tbl > :is(thead, tbody) > tr > :nth-child(2) { text-align:center; font-variant-numeric:tabular-nums; }
 }
 </style>
 </head>
@@ -794,24 +801,26 @@ foreach ($product_sales as $area => $sales) {
               $stmt2->execute();
               $items = $stmt2->get_result();
               ?>
-              <table class="detail-tbl" data-pos-cards>
-                <thead><tr><th>Tên món</th><th>SL</th><th>Đơn giá</th><th class="text-right">Thành tiền</th></tr></thead>
-                <tbody>
-                  <?php while ($item = $items->fetch_assoc()): ?>
-                  <tr>
-                    <td>
-                      <?= htmlspecialchars($item['name'] ?? 'Món đã xóa') ?>
-                      <?php if (!empty($item['note'])): ?>
-                        <div class="text-muted text-sm">↳ <?= htmlspecialchars($item['note']) ?></div>
-                      <?php endif; ?>
-                    </td>
-                    <td><?= $item['qty'] ?></td>
-                    <td class="money"><?= number_format($item['unit_price']) ?>đ</td>
-                    <td class="text-right money fw-600"><?= number_format($item['qty']*$item['unit_price']) ?>đ</td>
-                  </tr>
-                  <?php endwhile; ?>
-                </tbody>
-              </table>
+              <div class="detail-tbl-wrap">
+                <table class="detail-tbl">
+                  <thead><tr><th scope="col">Tên món</th><th scope="col">SL</th><th scope="col">Đơn giá</th><th scope="col" class="text-right">Thành tiền</th></tr></thead>
+                  <tbody>
+                    <?php while ($item = $items->fetch_assoc()): ?>
+                    <tr>
+                      <td>
+                        <?= htmlspecialchars($item['name'] ?? 'Món đã xóa') ?>
+                        <?php if (!empty($item['note'])): ?>
+                          <div class="text-muted text-sm">↳ <?= htmlspecialchars($item['note']) ?></div>
+                        <?php endif; ?>
+                      </td>
+                      <td><?= $item['qty'] ?></td>
+                      <td class="money"><?= number_format($item['unit_price']) ?>đ</td>
+                      <td class="text-right money fw-600"><?= number_format($item['qty']*$item['unit_price']) ?>đ</td>
+                    </tr>
+                    <?php endwhile; ?>
+                  </tbody>
+                </table>
+              </div>
               <div class="detail-foot">
                 <div>💵 Tiền mặt: <b class="money"><?= number_format($row['cash_amount']) ?>đ</b></div>
                 <div>🏦 Chuyển khoản: <b class="money"><?= number_format($row['bank_amount']) ?>đ</b></div>
