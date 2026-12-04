@@ -32,6 +32,11 @@ $period = $_GET['period'] ?? 'today';
 switch ($period) {
     case 'week':  $from = date('Y-m-d', strtotime('monday this week')); $to = date('Y-m-d'); break;
     case 'month': $from = date('Y-m-01'); $to = date('Y-m-d'); break;
+    case 'last_month':
+        $last_month = strtotime('first day of last month');
+        $from = date('Y-m-01', $last_month);
+        $to = date('Y-m-t', $last_month);
+        break;
     case 'year':  $from = date('Y-01-01'); $to = date('Y-m-d'); break;
     case 'last_year':
         $from = date('Y-01-01', strtotime('first day of january last year'));
@@ -54,7 +59,7 @@ if (!preg_match('/^\d{2}:\d{2}$/', $to_time))     $to_time   = '23:59';
 
 $dt_from = $from . ' ' . $from_time . ':00';
 $dt_to   = $to   . ' ' . $to_time   . ':59';
-$is_grouped = in_array($period, ['week', 'month', 'year', 'last_year'], true);
+$is_grouped = in_array($period, ['week', 'month', 'last_month', 'year', 'last_year'], true);
 $group_by_month = in_array($period, ['year', 'last_year'], true);
 
 /* ── BUG FIX: use prepared statements instead of interpolation ── */
@@ -91,18 +96,6 @@ $stmt = $conn->prepare("SELECT IFNULL(SUM(discount_amount),0) t FROM orders WHER
 $stmt->bind_param("ss", $dt_from, $dt_to);
 $stmt->execute();
 $disc_total = $stmt->get_result()->fetch_assoc();
-
-$stmt = $conn->prepare("
-    SELECT p.name, SUM(oi.qty) qty
-    FROM order_items oi
-    JOIN products p ON p.id=oi.product_id
-    JOIN orders o ON o.id=oi.order_id
-    WHERE o.status='paid' AND o.paid_at BETWEEN ? AND ?
-    GROUP BY p.id,p.name ORDER BY qty DESC LIMIT 10
-");
-$stmt->bind_param("ss", $dt_from, $dt_to);
-$stmt->execute();
-$top_products = $stmt->get_result();
 
 /* Sort for invoice list */
 $sort_map = ['payment' => 'o.payment_method ASC, o.id DESC', 'time' => 'o.paid_at DESC', 'id' => 'o.id DESC'];
@@ -404,6 +397,61 @@ if (isset($_GET['ajax_month'])) {
     <?php
     exit;
 }
+
+$product_sort_labels = ['qty' => 'Số lượng', 'revenue' => 'Doanh thu'];
+$product_sort = $_GET['product_sort'] ?? 'qty';
+if (!in_array($product_sort, array_keys($product_sort_labels), true)) {
+    $product_sort = 'qty';
+}
+$report_range_query = compact('period', 'from', 'to', 'from_time', 'to_time');
+
+// Apply each order's discount proportionally to the Bakery and Cafe shares of its items.
+$stmt = $conn->prepare("
+    SELECT name,
+           SUM(CASE WHEN bakery_gross>0 OR (line_gross=0 AND is_bakery) THEN qty ELSE 0 END) bakery_qty,
+           SUM(CASE WHEN line_gross>bakery_gross OR (line_gross=0 AND NOT is_bakery) THEN qty ELSE 0 END) cafe_qty,
+           SUM(bakery_gross - COALESCE(bakery_gross*order_discount/NULLIF(order_gross,0),0)) bakery_revenue,
+           SUM((line_gross-bakery_gross) - COALESCE((line_gross-bakery_gross)*order_discount/NULLIF(order_gross,0),0)) cafe_revenue
+    FROM (
+        SELECT oi.product_id, COALESCE(p.name, CONCAT('Món #', oi.product_id)) name, oi.qty,
+               oi.qty*oi.unit_price line_gross,
+               LEAST(oi.qty*oi.unit_price, GREATEST(0, ($bakeryGrossSql))) bakery_gross,
+               COALESCE(LOWER(TRIM(c.name))='bakery',0) is_bakery,
+               order_totals.order_gross,
+               LEAST(order_totals.order_gross, COALESCE(o.discount_amount,0)) order_discount
+        FROM orders o
+        JOIN order_items oi ON oi.order_id=o.id
+        LEFT JOIN products p ON p.id=oi.product_id
+        LEFT JOIN categories c ON c.id=p.category_id
+        JOIN (
+            SELECT order_id, SUM(qty*unit_price) order_gross
+            FROM order_items GROUP BY order_id
+        ) order_totals ON order_totals.order_id=o.id
+        WHERE o.status='paid' AND o.paid_at BETWEEN ? AND ?
+    ) item_sales
+    GROUP BY product_id, name
+    ORDER BY name, product_id
+");
+$stmt->bind_param("ss", $dt_from, $dt_to);
+$stmt->execute();
+$sold_products = $stmt->get_result();
+$product_sales = ['bakery' => [], 'cafe' => []];
+while ($row = $sold_products->fetch_assoc()) {
+    foreach (array_keys($product_sales) as $area) {
+        $qty = (int)$row[$area . '_qty'];
+        if ($qty > 0) {
+            $product_sales[$area][] = [
+                'name' => $row['name'],
+                'qty' => $qty,
+                'revenue' => (float)$row[$area . '_revenue'],
+            ];
+        }
+    }
+}
+foreach ($product_sales as $area => $sales) {
+    usort($sales, static fn (array $a, array $b): int => $b[$product_sort] <=> $a[$product_sort]);
+    $product_sales[$area] = $sales;
+}
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -421,6 +469,25 @@ if (isset($_GET['ajax_month'])) {
 }
 .filter-pill:hover { background:var(--s100); color:var(--s700); }
 .filter-pill.active { background:var(--p); color:#fff; border-color:var(--p); }
+.product-sales-header, .product-sales-sort { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.product-sales-header { justify-content:space-between; }
+.product-sales-header .section-title { margin:0; }
+.product-sales-note { margin:8px 0 16px; }
+.product-sales-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.product-sales-area h3 { margin:0 0 8px; font-size:15px; }
+.product-sales-table { table-layout:fixed; min-width:16rem; }
+.product-sales-table td:first-child { overflow-wrap:anywhere; }
+.product-sales-table .product-sales-qty { width:7rem; text-align:center; }
+.product-sales-table .product-sales-revenue { width:9rem; text-align:right; }
+.product-sales-table td:is(.product-sales-qty,.product-sales-revenue) { white-space:nowrap; font-variant-numeric:tabular-nums; }
+@media (max-width:900px) {
+  .product-sales-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:540px) {
+  .product-sales-table :is(thead th, tbody td) { padding-inline:8px; }
+  .product-sales-table .product-sales-qty { width:4.75rem; }
+  .product-sales-table .product-sales-revenue { width:7rem; }
+}
 .page-content .report-totals, .page-content .report-area-stats { grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:22px; }
 .report-totals > :first-child { background:var(--p-lt); border-color:var(--p-bd); }
 @media screen and (min-width:1280px) {
@@ -494,8 +561,8 @@ if (isset($_GET['ajax_month'])) {
 
   <!-- Period pills -->
   <div class="filter-pills no-print">
-    <?php foreach (['today'=>'Hôm nay','week'=>'Tuần này','month'=>'Tháng này','year'=>'Năm nay','last_year'=>'Năm trước'] as $k=>$v): ?>
-    <a href="?period=<?= $k ?>" class="filter-pill <?= $period === $k ? 'active' : '' ?>"<?= $period === $k ? ' aria-current="page"' : '' ?>><?= $v ?></a>
+    <?php foreach (['today'=>'Hôm nay','week'=>'Tuần này','month'=>'Tháng này','last_month'=>'Tháng trước','year'=>'Năm nay','last_year'=>'Năm trước'] as $k=>$v): ?>
+    <a href="?period=<?= $k ?>&amp;product_sort=<?= $product_sort ?>" class="filter-pill <?= $period === $k ? 'active' : '' ?>"<?= $period === $k ? ' aria-current="page"' : '' ?>><?= $v ?></a>
     <?php endforeach; ?>
   </div>
 
@@ -503,6 +570,7 @@ if (isset($_GET['ajax_month'])) {
   <div class="card no-print" style="margin-bottom:16px;">
     <form method="get" class="form-row report-filters">
       <input type="hidden" name="period" value="custom">
+      <input type="hidden" name="product_sort" value="<?= $product_sort ?>">
       <div class="form-group">
         <label class="form-label" for="report-from">Từ ngày</label>
         <input type="date" id="report-from" name="from" class="form-input" value="<?= $from ?>">
@@ -665,9 +733,9 @@ if (isset($_GET['ajax_month'])) {
       <span style="font-size:12px;color:var(--s500);font-weight:600;">Sắp xếp:</span>
       <select class="form-select" style="width:auto;padding:5px 28px 5px 10px;font-size:12px;"
               onchange="location.href=this.value">
-        <option value="?from=<?=urlencode($from)?>&to=<?=urlencode($to)?>&sort=id"       <?=$sort==='id'?'selected':''?>>Theo ID</option>
-        <option value="?from=<?=urlencode($from)?>&to=<?=urlencode($to)?>&sort=payment"  <?=$sort==='payment'?'selected':''?>>Theo thanh toán</option>
-        <option value="?from=<?=urlencode($from)?>&to=<?=urlencode($to)?>&sort=time"     <?=$sort==='time'?'selected':''?>>Theo thời gian</option>
+        <?php foreach (['id' => 'Theo ID', 'payment' => 'Theo thanh toán', 'time' => 'Theo thời gian'] as $key => $label): ?>
+        <option value="?<?= htmlspecialchars(http_build_query($report_range_query + ['sort' => $key, 'product_sort' => $product_sort])) ?>"<?= $sort === $key ? ' selected' : '' ?>><?= $label ?></option>
+        <?php endforeach; ?>
       </select>
     </div>
   </div>
@@ -761,24 +829,49 @@ if (isset($_GET['ajax_month'])) {
   </div>
   <?php endif; ?>
 
-  <!-- Top products -->
-  <div class="card">
-    <div class="section-title">10 món bán chạy nhất</div>
-    <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th>#</th><th>Tên món</th><th class="text-right">Số lượng</th></tr></thead>
-        <tbody>
-          <?php $stt=1; while($row=$top_products->fetch_assoc()): ?>
-          <tr>
-            <td><span class="badge <?= $stt<=3?'badge-blue':'badge-gray' ?>"><?= $stt++ ?></span></td>
-            <td><?= htmlspecialchars($row['name']) ?></td>
-            <td class="text-right fw-600"><?= number_format($row['qty']) ?></td>
-          </tr>
-          <?php endwhile; ?>
-        </tbody>
-      </table>
+  <section id="sold-products" class="card" aria-labelledby="sold-products-title">
+    <div class="product-sales-header">
+      <h2 id="sold-products-title" class="section-title">Món đã bán trong kỳ</h2>
+      <nav class="product-sales-sort no-print" aria-label="Sắp xếp các món đã bán">
+        <span class="text-muted text-sm">Sắp xếp theo</span>
+        <?php foreach ($product_sort_labels as $key => $label): ?>
+        <a class="filter-pill<?= $product_sort === $key ? ' active' : '' ?>"
+           href="?<?= htmlspecialchars(http_build_query($report_range_query + ['sort' => $sort, 'product_sort' => $key])) ?>#sold-products"<?= $product_sort === $key ? ' aria-current="true"' : '' ?>><?= $label ?></a>
+        <?php endforeach; ?>
+      </nav>
     </div>
-  </div>
+    <p class="product-sales-note text-muted text-sm">Doanh thu đã trừ giảm giá. Combo Bakery + Cafe có mặt ở cả hai bảng với phần doanh thu tương ứng.</p>
+    <div class="product-sales-grid">
+      <?php foreach (['bakery' => 'Bakery', 'cafe' => 'Cafe'] as $area => $label): ?>
+      <div class="product-sales-area">
+        <h3 id="sold-products-<?= $area ?>"><?= $label ?></h3>
+        <div class="tbl-wrap">
+          <table class="tbl product-sales-table" aria-labelledby="sold-products-<?= $area ?>">
+            <thead>
+              <tr>
+                <th scope="col">Tên món</th>
+                <th scope="col" class="product-sales-qty"<?= $product_sort === 'qty' ? ' aria-sort="descending"' : '' ?>>Số lượng</th>
+                <th scope="col" class="product-sales-revenue"<?= $product_sort === 'revenue' ? ' aria-sort="descending"' : '' ?>>Doanh thu</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php if (!$product_sales[$area]): ?>
+              <tr><td colspan="3" class="day-orders-empty">Chưa có món được bán trong kỳ.</td></tr>
+              <?php endif; ?>
+              <?php foreach ($product_sales[$area] as $product): ?>
+              <tr>
+                <td><?= htmlspecialchars($product['name']) ?></td>
+                <td class="product-sales-qty fw-600"><?= number_format($product['qty']) ?></td>
+                <td class="product-sales-revenue money"><?= number_format($product['revenue']) ?>đ</td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <?php endforeach; ?>
+    </div>
+  </section>
 
 </div>
 

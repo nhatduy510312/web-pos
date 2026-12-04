@@ -70,24 +70,6 @@ $cafe_today = [
 ];
 $cafe_month = (float)$month['revenue'] - (float)$bakery_month['revenue'];
 
-$top_qty = $conn->query("
-    SELECT p.name, SUM(oi.qty) qty
-    FROM order_items oi
-    JOIN products p ON oi.product_id=p.id
-    JOIN orders o ON o.id=oi.order_id
-    WHERE o.status='paid'
-    GROUP BY p.id,p.name ORDER BY qty DESC LIMIT 10
-");
-
-$top_rev = $conn->query("
-    SELECT p.name, SUM(oi.qty*oi.unit_price) revenue
-    FROM order_items oi
-    JOIN products p ON oi.product_id=p.id
-    JOIN orders o ON o.id=oi.order_id
-    WHERE o.status='paid'
-    GROUP BY p.id,p.name ORDER BY revenue DESC LIMIT 10
-");
-
 $avg_today = $today['total_orders'] > 0 ? $today['revenue'] / $today['total_orders'] : 0;
 ?>
 <!DOCTYPE html>
@@ -125,17 +107,6 @@ $avg_today = $today['total_orders'] > 0 ? $today['revenue'] / $today['total_orde
 .dashboard-channel-values .stat-value { --pos-money-base-size:23px; }
 .dashboard-channel-values > :not(:first-child) { border-left:1px solid var(--s200); padding-left:12px; }
 .dashboard-section .dashboard-month { grid-template-columns:repeat(4,minmax(0,1fr)); }
-.rank-item { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--s100); font-size:13px; }
-.rank-item:last-child { border-bottom:none; }
-.rank-num {
-  width:25px; height:25px; border-radius:7px;
-  background:var(--s100); color:var(--s500);
-  display:grid; place-items:center;
-  font-size:11px; font-weight:700; flex-shrink:0;
-}
-.rank-num.top { background:var(--p-lt); color:var(--p); }
-.rank-name { flex:1; min-width:0; overflow-wrap:anywhere; color:var(--s900); }
-.rank-val { font-weight:700; color:var(--s900); font-size:13px; white-space:nowrap; }
 @media screen and (max-width:940px) {
   .dashboard-overview { grid-template-columns:minmax(0,1fr); }
 }
@@ -243,28 +214,6 @@ $avg_today = $today['total_orders'] > 0 ? $today['revenue'] / $today['total_orde
     </div>
   </section>
 
-  <div class="grid g2">
-    <section class="card">
-      <h2 class="section-title">10 món bán chạy nhất</h2>
-      <?php $r = 1; while ($row = $top_qty->fetch_assoc()): ?>
-        <div class="rank-item">
-          <div class="rank-num <?= $r <= 3 ? 'top' : '' ?>"><?= $r++ ?></div>
-          <span class="rank-name"><?= htmlspecialchars($row['name']) ?></span>
-          <span class="rank-val"><?= number_format($row['qty']) ?></span>
-        </div>
-      <?php endwhile; ?>
-    </section>
-    <section class="card">
-      <h2 class="section-title">10 món có doanh thu cao nhất</h2>
-      <?php $r = 1; while ($row = $top_rev->fetch_assoc()): ?>
-        <div class="rank-item">
-          <div class="rank-num <?= $r <= 3 ? 'top' : '' ?>"><?= $r++ ?></div>
-          <span class="rank-name"><?= htmlspecialchars($row['name']) ?></span>
-          <span class="rank-val money"><?= number_format($row['revenue']) ?>đ</span>
-        </div>
-      <?php endwhile; ?>
-    </section>
-  </div>
 </main>
 </body>
 </html>
