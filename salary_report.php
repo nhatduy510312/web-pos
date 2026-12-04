@@ -45,7 +45,7 @@ while ($r = $list->fetch_assoc()) {
 
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>💰 Báo cáo lương</h1>
+      <h1>Báo cáo lương</h1>
       <p>Tháng <?= date('m/Y', strtotime($month . '-01')) ?></p>
     </div>
     <form method="get" class="flex gap-8">

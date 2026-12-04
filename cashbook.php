@@ -197,12 +197,11 @@ $isToday = $today === date('Y-m-d');
 <style>
 .cb-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .cb-summary { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; margin-bottom:14px; }
-.sum-item { background:var(--s50); border-radius:var(--r-sm); padding:12px 14px; border:1px solid var(--s200); }
-.sum-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--s400); }
+.sum-item { background:var(--white); border-radius:var(--r-md); padding:14px; border:1px solid var(--s200); }
+.sum-label { font-size:12px; font-weight:650; color:var(--s500); }
 .sum-val { font-size:18px; font-weight:700; margin-top:4px; overflow-wrap:anywhere; }
 .cb-section-title {
-  margin:18px 0 10px;color:var(--s400);font-size:11px;font-weight:700;
-  text-transform:uppercase;letter-spacing:.06em;
+  margin:20px 0 11px;color:var(--s900);font-size:16px;font-weight:700;
 }
 .locked-banner {
   display:flex;align-items:center;gap:10px;
@@ -255,7 +254,7 @@ $isToday = $today === date('Y-m-d');
   <div class="page-hdr">
     <div class="page-hdr-left">
       <h1>
-        📒 Chốt ca — <?= date('d/m/Y', strtotime($today)) ?>
+        Chốt ca — <?= date('d/m/Y', strtotime($today)) ?>
         <?php if ($closed): ?>
         <span class="badge badge-green" style="font-size:12px;vertical-align:middle;">✅ Đã chốt</span>
         <?php endif; ?>
@@ -272,7 +271,7 @@ $isToday = $today === date('Y-m-d');
         <a href="?date=<?= $nextDay ?>">Hôm sau ›</a>
         <?php endif; ?>
       </div>
-      <a href="cashbook_history.php" class="btn btn-secondary btn-sm">📚 Lịch sử</a>
+      <a href="cashbook_history.php?month=<?= substr($today, 0, 7) ?>" class="btn btn-secondary btn-sm">📚 Lịch sử</a>
     </div>
   </div>
 
@@ -292,7 +291,7 @@ $isToday = $today === date('Y-m-d');
   <div class="cb-section-title">Đối soát cuối ca</div>
   <div class="cb-summary">
     <div class="sum-item">
-      <div class="sum-label">TM đầu ca</div>
+      <div class="sum-label">Tiền mặt đầu ca</div>
       <div class="sum-val money"><?= number_format($openingCash) ?>đ</div>
     </div>
     <div class="sum-item">
@@ -300,11 +299,11 @@ $isToday = $today === date('Y-m-d');
       <div class="sum-val c-red money"><?= number_format($expenses) ?>đ</div>
     </div>
     <div class="sum-item">
-      <div class="sum-label">Nộp DT</div>
+      <div class="sum-label">Nộp doanh thu</div>
       <div class="sum-val c-orange money"><?= number_format($deposits) ?>đ</div>
     </div>
     <div class="sum-item" style="background:var(--p-lt);border-color:var(--p-bd);">
-      <div class="sum-label" style="color:var(--p);">TM cuối ca</div>
+      <div class="sum-label" style="color:var(--p);">Tiền mặt cuối ca</div>
       <div class="sum-val c-blue money"><?= number_format($closingCash) ?>đ</div>
     </div>
   </div>

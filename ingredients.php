@@ -347,7 +347,7 @@ table.material-table .material-ingredients td:last-child,
 <div class="page-content">
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>🧪 Bảng nguyên liệu</h1>
+      <h1>Bảng nguyên liệu</h1>
       <p>
         Công thức nguyên liệu nền từ sheet ĐỒ UỐNG ·
         <?= $isAdmin ? 'Admin được thêm và chỉnh sửa' : 'Chỉ xem' ?>

@@ -1,10 +1,9 @@
 @media screen {
-  :where(.page-content) { max-width: 1680px; margin-inline: auto; }
+  :where(.page-content) { max-width: 1540px; margin-inline: auto; }
   .grid > *, .stats-grid > *, .page-hdr-left, .card, .tbl-wrap { min-width: 0; }
   .page-hdr, .flex-b { flex-wrap: wrap; gap: 8px; }
   .grid > .card, .cb-grid > .card { margin-top: 0; }
   .page-hdr h1, .stat-value, .badge, .alert { overflow-wrap: anywhere; }
-  .stat-value { --pos-money-base-size: 26px; }
   .sum-val { --pos-money-base-size: 18px; }
   .page-content .money:is(.stat-value, .sum-val) {
     font-size: var(--pos-fitted-money-size, var(--pos-money-base-size));
@@ -106,7 +105,6 @@
     font-size: var(--pos-money-base-size);
   }
   .page-content .card { padding: 12px; }
-  .page-content .page-hdr h1 { font-size: 19px; }
   .report-filters {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);

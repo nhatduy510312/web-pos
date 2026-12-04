@@ -100,7 +100,7 @@ $categories = $conn->query("
 
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>📂 Danh mục</h1>
+      <h1>Danh mục</h1>
       <p>Quản lý nhóm sản phẩm</p>
     </div>
   </div>

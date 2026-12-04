@@ -942,13 +942,9 @@
             "type": "drink",
             "category": "TRÀ",
             "instructions": "Cho hỗn hợp nước vào trước + đá, sau đó quả ở trên cùng",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 113
-            },
             "ingredients": [
                 {
-                    "name": "Hồng trà",
+                    "name": "Trà lài olong",
                     "amount": "100",
                     "unit": "gr",
                     "sort_order": 1
@@ -967,7 +963,7 @@
                 },
                 {
                     "name": "Nước quả ngâm",
-                    "amount": "50",
+                    "amount": "60",
                     "unit": "gr",
                     "sort_order": 4
                 },
@@ -977,7 +973,12 @@
                     "unit": "gr",
                     "sort_order": 5
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 113
+            },
+            "updated_at": "2026-11-29T11:08:39+07:00"
         },
         "tra-dao-quan-cam": {
             "name": "TRÀ ĐÀO QUẬN CAM",
@@ -2499,5 +2500,5 @@
             "variant": ""
         }
     ],
-    "updated_at": "2026-11-24T13:03:48+07:00"
+    "updated_at": "2026-11-29T11:08:39+07:00"
 }

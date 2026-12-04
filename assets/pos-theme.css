@@ -1,0 +1,57 @@
+@font-face {
+  font-family: Lora;
+  src: url('fonts/lora-regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --p: #2b5b46;
+  --p-dk: #1f4535;
+  --p-lt: #e7f0e9;
+  --p50: #f0f5ef;
+  --p-bd: #adc9b8;
+  --ok: #236143;
+  --ok-lt: #eaf3e9;
+  --ok-bd: #c6dac8;
+  --err: #9c3237;
+  --err-lt: #faeceb;
+  --err-bd: #e8bfc0;
+  --warn: #855217;
+  --warn-lt: #faf0df;
+  --warn-bd: #e4cea7;
+  --s50: #f9f8f4;
+  --s100: #eeeee6;
+  --s200: #dfdfd4;
+  --s300: #c4cabd;
+  --s400: #626c61;
+  --s500: #546056;
+  --s700: #37463d;
+  --s800: #293a30;
+  --s900: #202c26;
+  --white: #fffefa;
+  --bg: #f4f3ed;
+  --pos-ink: #182d24;
+  --pos-on-ink: #fcf9ee;
+  --pos-ink-muted: #c4d2c8;
+  --pos-ink-line: #40564a;
+  --pos-ink-raised: #2e493b;
+  --pos-accent: #dfc18e;
+  --pos-transfer: #465777;
+  --pos-nav-height: 64px;
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r: 10px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-2xl: 22px;
+  --sh-sm: 0 1px 2px #1c322409;
+  --sh: 0 1px 2px #1c32240a;
+  --sh-md: 0 4px 14px #1c322410;
+  --sh-lg: 0 12px 32px #14261928;
+  --font: system-ui, 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pos-heading: Lora, Georgia, serif;
+  --tr: .15s ease;
+}

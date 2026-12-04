@@ -128,7 +128,7 @@ if ($isAdmin) {
 
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>🕒 Chấm công</h1>
+      <h1>Chấm công</h1>
       <p><?= $isAdmin ? 'Quản lý giờ làm việc của tất cả nhân viên' : 'Chỉ ghi nhận và xem giờ làm việc của chính bạn' ?></p>
     </div>
     <?php if ($isAdmin): ?>

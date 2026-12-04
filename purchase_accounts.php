@@ -120,7 +120,7 @@ $accounts = $conn->query(
 <body>
 <?php include 'menu.php'; ?>
 <main class="page-content">
-  <header class="page-hdr"><div class="page-hdr-left"><h1>🧾 Tài khoản mua hàng</h1><p>Tài khoản riêng chỉ truy cập trang nhập thông tin mua hàng, không vào được POS.</p></div><a class="btn btn-secondary" href="purchase_login.php" target="_blank" rel="noopener">Mở trang đăng nhập riêng</a></header>
+  <header class="page-hdr"><div class="page-hdr-left"><h1>Tài khoản mua hàng</h1><p>Tài khoản riêng chỉ truy cập trang nhập thông tin mua hàng, không vào được POS.</p></div><a class="btn btn-secondary" href="purchase_login.php" target="_blank" rel="noopener">Mở trang đăng nhập riêng</a></header>
   <?php if ($error !== ''): ?><div class="alert alert-err" style="margin-bottom:14px">⚠️ <?= htmlspecialchars($error) ?></div><?php endif; ?>
   <?php if ($success !== ''): ?><div class="alert alert-ok" style="margin-bottom:14px">✅ <?= htmlspecialchars($success) ?></div><?php endif; ?>
   <div class="purchase-account-layout">

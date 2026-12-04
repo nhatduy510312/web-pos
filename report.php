@@ -415,12 +415,17 @@ if (isset($_GET['ajax_month'])) {
 <style>
 .filter-pills { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
 .filter-pill {
-  padding:6px 14px; border-radius:999px; font-size:12px; font-weight:600;
+  padding:8px 14px; border-radius:var(--r-sm); font-size:13px; font-weight:600;
   background:var(--white); color:var(--s500); border:1px solid var(--s200);
   cursor:pointer; transition:var(--tr); text-decoration:none; display:inline-block;
 }
 .filter-pill:hover { background:var(--s100); color:var(--s700); }
 .filter-pill.active { background:var(--p); color:#fff; border-color:var(--p); }
+.page-content .report-totals, .page-content .report-area-stats { grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:22px; }
+.report-totals > :first-child { background:var(--p-lt); border-color:var(--p-bd); }
+@media screen and (min-width:1280px) {
+  .page-content .report-totals { grid-template-columns:repeat(6,minmax(0,1fr)); }
+}
 
 .detail-row { background:var(--s50); }
 .detail-row > td { padding:0 !important; }
@@ -478,19 +483,19 @@ if (isset($_GET['ajax_month'])) {
 
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>📈 Báo cáo doanh thu</h1>
+      <h1>Báo cáo doanh thu</h1>
       <p><?= date('d/m/Y H:i', strtotime($dt_from)) ?> → <?= date('d/m/Y H:i', strtotime($dt_to)) ?></p>
     </div>
     <a class="btn btn-secondary btn-sm no-print"
        href="export_excel.php?from=<?= urlencode($from) ?>&to=<?= urlencode($to) ?>">
-      📊 Xuất Excel
+      Xuất Excel
     </a>
   </div>
 
   <!-- Period pills -->
   <div class="filter-pills no-print">
     <?php foreach (['today'=>'Hôm nay','week'=>'Tuần này','month'=>'Tháng này','year'=>'Năm nay','last_year'=>'Năm trước'] as $k=>$v): ?>
-    <a href="?period=<?= $k ?>" class="filter-pill <?= $period===$k?'active':'' ?>"><?= $v ?></a>
+    <a href="?period=<?= $k ?>" class="filter-pill <?= $period === $k ? 'active' : '' ?>"<?= $period === $k ? ' aria-current="page"' : '' ?>><?= $v ?></a>
     <?php endforeach; ?>
   </div>
 
@@ -519,7 +524,7 @@ if (isset($_GET['ajax_month'])) {
   </div>
 
   <!-- Stats -->
-  <div class="stats-grid" style="margin-bottom:20px;">
+  <div class="stats-grid report-totals">
     <div class="stat-card">
       <div class="stat-label">Doanh thu</div>
       <div class="stat-value c-green money"><?= number_format($revenue) ?>đ</div>
@@ -546,8 +551,8 @@ if (isset($_GET['ajax_month'])) {
     </div>
   </div>
 
-  <div class="section-title" style="margin-bottom:10px;">🥐 Doanh thu Bakery trong kỳ</div>
-  <div class="stats-grid" style="margin-bottom:20px;">
+  <div class="section-title" style="margin-bottom:10px;">Doanh thu Bakery trong kỳ</div>
+  <div class="stats-grid report-area-stats">
     <div class="stat-card">
       <div class="stat-label">Doanh thu Bakery</div>
       <div class="stat-value c-green money"><?= number_format($summary['bakery_revenue']) ?>đ</div>
@@ -562,8 +567,8 @@ if (isset($_GET['ajax_month'])) {
     </div>
   </div>
 
-  <div class="section-title" style="margin-bottom:10px;">☕ Doanh thu Cafe trong kỳ</div>
-  <div class="stats-grid" style="margin-bottom:20px;">
+  <div class="section-title" style="margin-bottom:10px;">Doanh thu Cafe trong kỳ</div>
+  <div class="stats-grid report-area-stats">
     <div class="stat-card">
       <div class="stat-label">Doanh thu Cafe</div>
       <div class="stat-value c-green money"><?= number_format($cafeSummary['revenue']) ?>đ</div>
@@ -582,7 +587,7 @@ if (isset($_GET['ajax_month'])) {
   <!-- Revenue grouped by day/month -->
   <div class="flex-b no-print" style="margin-bottom:10px;">
     <div class="section-title" style="margin-bottom:0;">
-      📊 Doanh thu theo <?= $group_by_month ? 'tháng' : 'ngày' ?>
+      Doanh thu theo <?= $group_by_month ? 'tháng' : 'ngày' ?>
     </div>
   </div>
 
@@ -655,7 +660,7 @@ if (isset($_GET['ajax_month'])) {
 
   <!-- Invoice table -->
   <div class="flex-b no-print" style="margin-bottom:10px;">
-    <div class="section-title" style="margin-bottom:0;">📋 Danh sách hóa đơn</div>
+    <div class="section-title" style="margin-bottom:0;">Danh sách hóa đơn</div>
     <div class="flex gap-8">
       <span style="font-size:12px;color:var(--s500);font-weight:600;">Sắp xếp:</span>
       <select class="form-select" style="width:auto;padding:5px 28px 5px 10px;font-size:12px;"
@@ -758,7 +763,7 @@ if (isset($_GET['ajax_month'])) {
 
   <!-- Top products -->
   <div class="card">
-    <div class="section-title">🏆 Top 10 món bán chạy</div>
+    <div class="section-title">10 món bán chạy nhất</div>
     <div class="tbl-wrap">
       <table class="tbl">
         <thead><tr><th>#</th><th>Tên món</th><th class="text-right">Số lượng</th></tr></thead>

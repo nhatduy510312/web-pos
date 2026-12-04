@@ -45,20 +45,22 @@ function posPrintReceiptLines(array $order, array $items): array
     $money = static fn($amount) => number_format((float)$amount) . 'đ';
     $discount = (float)($order['discount_amount'] ?? 0);
     $lines = [
-        ['text' => 'GHÉ COFFEE AND TEA', 'style' => 'title'],
-        ['text' => 'HÓA ĐƠN #' . $order['id'], 'style' => 'bold'],
-        ['text' => date('d/m/Y H:i', strtotime($order['paid_at'] ?? $order['created_at']))],
+        ['text' => 'GHÉ COFFEE AND TEA', 'style' => 'title', 'align' => 'center'],
+        ['text' => 'HÓA ĐƠN BÁN HÀNG', 'style' => 'bold', 'align' => 'center'],
+        ['text' => 'Mã HĐ: #' . $order['id'], 'align' => 'center'],
+        ['text' => date('d/m/Y H:i', strtotime($order['paid_at'] ?? $order['created_at'])), 'align' => 'center'],
     ];
     if (!empty($order['customer_name'])) {
-        $lines[] = ['text' => 'Khách: ' . $order['customer_name']];
+        $lines[] = ['text' => 'Khách: ' . $order['customer_name'], 'align' => 'center'];
     }
     $lines[] = ['style' => 'rule'];
     foreach ($items as $item) {
-        $lines[] = ['text' => $item['name'] ?? 'Món #' . $item['product_id'], 'style' => 'bold'];
         $lines[] = [
-            'text' => $item['qty'] . ' × ' . $money($item['unit_price']),
+            'text' => $item['name'] ?? 'Món #' . $item['product_id'],
             'right' => $money($item['qty'] * $item['unit_price']),
+            'style' => 'bold',
         ];
+        $lines[] = ['text' => $item['qty'] . ' x ' . $money($item['unit_price'])];
         if (!empty($item['note'])) {
             $lines[] = ['text' => 'Ghi chú: ' . $item['note']];
         }
@@ -66,8 +68,13 @@ function posPrintReceiptLines(array $order, array $items): array
     $lines[] = ['style' => 'rule'];
     $lines[] = ['text' => 'Tổng tiền hàng', 'right' => $money($order['total_amount'] + $discount)];
     if ($discount > 0) {
-        $lines[] = ['text' => 'Giảm giá', 'right' => '− ' . $money($discount)];
+        $label = 'Giảm giá';
+        if (($order['discount_type'] ?? '') === 'percent') {
+            $label .= ' (' . (float)$order['discount_value'] . '%)';
+        }
+        $lines[] = ['text' => $label, 'right' => '− ' . $money($discount)];
     }
+    $lines[] = ['style' => 'rule'];
     $lines[] = ['text' => 'THANH TOÁN', 'right' => $money($order['total_amount']), 'style' => 'bold'];
     if ($order['payment_method'] !== 'bank') {
         $lines[] = ['text' => 'Tiền mặt', 'right' => $money($order['cash_amount'])];
@@ -76,7 +83,9 @@ function posPrintReceiptLines(array $order, array $items): array
         $lines[] = ['text' => 'Chuyển khoản', 'right' => $money($order['bank_amount'])];
     }
     $lines[] = ['style' => 'rule'];
-    $lines[] = ['text' => 'Cảm ơn quý khách!'];
+    $lines[] = ['text' => 'Cảm ơn quý khách!', 'align' => 'center'];
+    $lines[] = ['text' => 'Hẹn gặp lại', 'align' => 'center'];
+    $lines[] = ['text' => 'Pass WiFi: xincamon', 'style' => 'bold', 'align' => 'center'];
     return $lines;
 }
 

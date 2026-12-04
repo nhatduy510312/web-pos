@@ -502,7 +502,7 @@ foreach ($products as $product) {
 <div class="page-content">
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>📋 Công thức món</h1>
+      <h1>Công thức món</h1>
       <p>
         <?= $isAdmin ? 'Sửa định lượng và cách thực hiện' : 'Tra cứu định lượng và cách thực hiện' ?> ·
         <?= $mappedProductCount ?>/<?= count($products) ?> món đã có công thức

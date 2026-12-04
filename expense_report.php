@@ -176,7 +176,7 @@ $mismatch = $report ? count(array_filter($report['days'], fn(array $day): bool =
       <h1>Báo cáo tiền chi theo tháng</h1>
       <p>Tháng <?= er_h($selectedMonth->format('m/Y')) ?> · Chỉ dành cho admin</p>
     </div>
-    <a href="cashbook_history.php" class="btn btn-secondary no-print">Lịch sử chốt ca</a>
+    <a href="cashbook_history.php?month=<?= er_h($month) ?>" class="btn btn-secondary no-print">Lịch sử chốt ca</a>
   </header>
 
   <form method="get" class="card filters no-print">

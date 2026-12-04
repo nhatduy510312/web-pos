@@ -668,7 +668,7 @@ if (!$newIngredientRows) {
 
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>🍹 Quản lý thực đơn</h1>
+      <h1>Quản lý thực đơn</h1>
       <p>Thêm, sửa, ẩn sản phẩm · <?= $products->num_rows ?> món đang hiển thị</p>
     </div>
   </div>

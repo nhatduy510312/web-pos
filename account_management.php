@@ -301,7 +301,7 @@ $loginResultLabels = [
 </style></head><body>
 <?php include 'menu.php'; ?>
 <main class="page-content">
-<header class="page-hdr"><div class="page-hdr-left"><h1>👥 Quản lý tài khoản</h1><p>Một nơi quản lý nhân viên POS, tài khoản Mua hàng và tài khoản Bakery.</p></div><div class="account-portal-links"><a class="btn btn-secondary" href="purchase_login.php" target="_blank" rel="noopener">Mở Mua hàng</a><a class="btn btn-secondary" href="bakery_login.php" target="_blank" rel="noopener">Mở Bakery</a></div></header>
+<header class="page-hdr"><div class="page-hdr-left"><h1>Quản lý tài khoản</h1><p>Một nơi quản lý nhân viên POS, tài khoản Mua hàng và tài khoản Bakery.</p></div><div class="account-portal-links"><a class="btn btn-secondary" href="purchase_login.php" target="_blank" rel="noopener">Mở Mua hàng</a><a class="btn btn-secondary" href="bakery_login.php" target="_blank" rel="noopener">Mở Bakery</a></div></header>
 <?php if ($error): ?><div class="alert alert-err" style="margin-bottom:14px">⚠️ <?=htmlspecialchars($error)?></div><?php endif; ?>
 <?php if ($success): ?><div class="alert alert-ok" style="margin-bottom:14px">✅ <?=htmlspecialchars($success)?></div><?php endif; ?>
 <section class="stats-grid account-stats">

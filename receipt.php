@@ -11,9 +11,7 @@ if ($id <= 0) die('Hóa đơn không hợp lệ');
 $receipt = posPrintReceipt($conn, $id);
 if (!$receipt) die('Không tìm thấy hóa đơn');
 [$order, $items] = $receipt;
-
-$discount = (float)($order['discount_amount'] ?? 0);
-$subtotal = $order['total_amount'] + $discount;
+$receiptLines = posPrintReceiptLines($order, $items);
 
 $prepItems = loadOrderPreparationItems($conn, $id);
 ?>
@@ -23,41 +21,52 @@ $prepItems = loadOrderPreparationItems($conn, $id);
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hóa đơn #<?= $id ?></title>
-<link rel="stylesheet" href="assets/receipt-slip.css?v=1">
+<link rel="stylesheet" href="assets/pos-theme.css?v=1">
+<link rel="stylesheet" href="assets/receipt-slip.css?v=3">
 <style>
 /* Screen preview */
 @media screen {
+  html { background: var(--bg); }
   body {
     max-width: calc(100vw - 20px);
-    box-shadow: 0 0 20px rgba(0,0,0,.15);
-    margin: 20px auto;
+    box-shadow: var(--sh-md);
+    border: 1px solid var(--s200);
+    margin: clamp(12px, 5vh, 44px) auto;
     padding: 16px;
-    border-radius: 4px;
+    border-radius: var(--r-md);
   }
   .print-btn {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
+    min-height: 48px;
     padding: 10px;
-    background: #2563eb;
+    background: var(--p);
     color: #fff;
     font-size: 14px;
     font-weight: 700;
     border: none;
     border-radius: 8px;
     cursor: pointer;
-    font-family: sans-serif;
+    font-family: var(--font);
+    text-align: center;
+    text-decoration: none;
   }
   .screen-actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin: 0 auto 12px;
   }
-  .recipe-btn { background: #0f766e; }
-  .print-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
-  .print-tools button, .print-tools a {
-    background: #fff; border: 1px solid #cbd5e1; border-radius: 6px;
-    padding: 6px 8px; color: #1e293b; font: inherit; cursor: pointer;
+  #posPrintReceipt { grid-column: 1 / -1; }
+  .recipe-btn, .return-btn { background: var(--p-lt); color: var(--p); }
+  .print-btn:hover { filter: brightness(.94); }
+  .print-btn:focus-visible, .prep-action:focus-visible { outline:2px solid var(--p); outline-offset:2px; }
+  .retry-print {
+    min-height: 44px; margin-bottom: 12px; padding: 8px 10px; cursor: pointer;
+    background: #fff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 6px;
+    font: 13px/1.4 system-ui, sans-serif;
   }
   .receipt-print-status { font: 13px/1.5 system-ui, sans-serif; margin-bottom: 10px; }
   .receipt-print-status:empty { display: none; }
@@ -70,9 +79,9 @@ $prepItems = loadOrderPreparationItems($conn, $id);
     width: 100vw;
     min-height: 100vh;
     overflow-y: auto;
-    background: #f1f5f9;
-    color: #0f172a;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--s900);
+    font-family: var(--font);
   }
   .prep-overlay[hidden] { display: none; }
   .prep-shell {
@@ -265,7 +274,7 @@ $prepItems = loadOrderPreparationItems($conn, $id);
   }
   .prep-action-primary {
     min-width: 180px;
-    background: #2563eb;
+    background: var(--p);
     color: #fff;
   }
   @media (max-width: 720px) {
@@ -286,15 +295,11 @@ $prepItems = loadOrderPreparationItems($conn, $id);
 <div class="screen-actions no-print">
   <button class="print-btn" type="button" id="posPrintReceipt">🖨️ In hóa đơn</button>
   <button class="print-btn recipe-btn" type="button" onclick="showPreparationSheet()">📋 Phiếu chế biến</button>
+  <a class="print-btn return-btn" href="index.php">← Về POS</a>
 </div>
 <div id="posPrintStatus" class="receipt-print-status no-print" role="status" aria-live="polite"
      data-order-id="<?= $id ?>" data-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>"></div>
-<div class="print-tools no-print">
-  <button type="button" id="posRetryPrint" hidden>Gửi lại lệnh in chưa thành công</button>
-  <button type="button" id="posBrowserPrint">In bằng trình duyệt</button>
-  <a href="printer-settings.php">Cài đặt máy in</a>
-  <a href="index.php">Về POS</a>
-</div>
+<button type="button" id="posRetryPrint" class="retry-print no-print" hidden>Gửi lại lệnh in chưa thành công</button>
 
 <?php require __DIR__ . '/site/pos-receipt-slip.php'; ?>
 
@@ -445,11 +450,8 @@ function closePreparationSheet() {
   window.location.href = 'index.php';
 }
 
-window.addEventListener('afterprint', function() {
-  setTimeout(showPreparationSheet, 120);
-});
 </script>
 <script src="assets/pos-print-client.js?v=1"></script>
-<script src="assets/pos-receipt-print.js?v=2"></script>
+<script src="assets/pos-receipt-print.js?v=3"></script>
 </body>
 </html>

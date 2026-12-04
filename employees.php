@@ -220,7 +220,7 @@ $loginHistory = $conn->query(
 
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>👥 Quản lý nhân viên</h1>
+      <h1>Quản lý nhân viên</h1>
       <p>Admin quản lý hồ sơ và tài khoản đăng nhập riêng của từng nhân viên</p>
     </div>
   </div>

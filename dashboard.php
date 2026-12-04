@@ -98,141 +98,173 @@ $avg_today = $today['total_orders'] > 0 ? $today['revenue'] / $today['total_orde
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Dashboard — GHÉ Coffee</title>
 <style>
-.rank-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--s100);
-  font-size: 13px;
+.dashboard-section { margin-bottom: 24px; }
+.dashboard-section h2 { margin-bottom: 12px; }
+.dashboard-overview { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:12px; }
+.dashboard-overview .card.dashboard-hero {
+  display:grid;
+  grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  align-items:center;
+  gap:22px;
+  min-height:144px;
+  padding:22px 24px;
+  background:var(--pos-ink);
+  color:var(--pos-on-ink);
+  border-color:var(--pos-ink-line);
 }
-.rank-item:last-child { border-bottom: none; }
+.dashboard-hero .stat-label, .dashboard-hero .stat-sub { color:var(--pos-ink-muted); }
+.dashboard-overview .dashboard-hero .stat-value { --pos-money-base-size:clamp(30px,3.4vw,45px); font-weight:650; }
+.dashboard-hero .dashboard-average { padding-left:22px; border-left:1px solid var(--pos-ink-line); }
+.dashboard-overview .dashboard-average .stat-value { --pos-money-base-size:26px; color:var(--pos-accent); }
+.dashboard-payments { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.dashboard-payments .stat-card { display:flex; flex-direction:column; justify-content:center; }
+.dashboard-channels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.dashboard-channels > .card.dashboard-channel { margin:0; }
+.dashboard-channel h3 { font:400 22px/1.2 var(--pos-heading); margin-bottom:15px; }
+.dashboard-channel-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.dashboard-channel-values .stat-value { --pos-money-base-size:23px; }
+.dashboard-channel-values > :not(:first-child) { border-left:1px solid var(--s200); padding-left:12px; }
+.dashboard-section .dashboard-month { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.rank-item { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--s100); font-size:13px; }
+.rank-item:last-child { border-bottom:none; }
 .rank-num {
-  width: 22px; height: 22px;
-  border-radius: 50%;
-  background: var(--s100);
-  color: var(--s500);
-  font-size: 11px; font-weight: 700;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-  margin-right: 10px;
+  width:25px; height:25px; border-radius:7px;
+  background:var(--s100); color:var(--s500);
+  display:grid; place-items:center;
+  font-size:11px; font-weight:700; flex-shrink:0;
 }
-.rank-num.top { background: var(--p); color: #fff; }
-.rank-name { flex: 1; font-weight: 500; color: var(--s900); }
-.rank-val { font-weight: 700; color: var(--p); font-size: 13px; }
+.rank-num.top { background:var(--p-lt); color:var(--p); }
+.rank-name { flex:1; min-width:0; overflow-wrap:anywhere; color:var(--s900); }
+.rank-val { font-weight:700; color:var(--s900); font-size:13px; white-space:nowrap; }
+@media screen and (max-width:940px) {
+  .dashboard-overview { grid-template-columns:minmax(0,1fr); }
+}
+@media screen and (max-width:700px) {
+  .dashboard-channels { grid-template-columns:minmax(0,1fr); }
+}
+@media screen and (max-width:640px) {
+  .dashboard-section { margin-bottom:20px; }
+  .dashboard-overview .card.dashboard-hero { min-height:116px; gap:12px; padding:16px; }
+  .dashboard-overview .dashboard-hero .stat-value { --pos-money-base-size:clamp(24px,7vw,32px); }
+  .dashboard-hero .dashboard-average { padding-left:12px; }
+  .dashboard-overview .dashboard-hero .dashboard-average .stat-value,
+  .dashboard-channel .dashboard-channel-values .stat-value { --pos-money-base-size:17px; }
+  .dashboard-channel h3 { font-size:20px; }
+  .dashboard-channel-values { gap:8px; }
+  .dashboard-channel-values > :not(:first-child) { padding-left:8px; }
+  .dashboard-channel .stat-label { font-size:12px; }
+  .dashboard-section .dashboard-month { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 </style>
 </head>
 <body>
 <?php include 'menu.php'; ?>
 
-<div class="page-content">
-  <div class="page-hdr">
+<main class="page-content">
+  <header class="page-hdr">
     <div class="page-hdr-left">
       <h1>Dashboard</h1>
-      <p>Tổng quan hoạt động quán — <?= date('d/m/Y') ?></p>
+      <p>Hoạt động của quán ngày <?= date('d/m/Y') ?></p>
     </div>
-    <a href="report.php" class="btn btn-secondary btn-sm">📈 Xem báo cáo chi tiết</a>
-  </div>
+    <a href="report.php" class="btn btn-secondary">Báo cáo doanh thu <span aria-hidden="true">→</span></a>
+  </header>
 
-  <!-- Stats today -->
-  <p class="section-title" style="margin-bottom:10px;color:var(--s400);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;">HÔM NAY</p>
-  <div class="stats-grid" style="margin-bottom:20px;">
-    <div class="stat-card">
-      <div class="stat-label">Doanh thu</div>
-      <div class="stat-value c-green money"><?= number_format($today['revenue']) ?>đ</div>
-      <div class="stat-sub"><?= $today['total_orders'] ?> hóa đơn</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Tiền mặt</div>
-      <div class="stat-value c-orange money"><?= number_format($cash_today['t']) ?>đ</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Chuyển khoản</div>
-      <div class="stat-value c-purple money"><?= number_format($bank_today['t']) ?>đ</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Trung bình / đơn</div>
-      <div class="stat-value c-blue money"><?= number_format($avg_today) ?>đ</div>
-    </div>
-  </div>
-
-  <p class="section-title" style="margin-bottom:10px;color:var(--s400);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;">BAKERY — HÔM NAY</p>
-  <div class="stats-grid" style="margin-bottom:20px;">
-    <div class="stat-card">
-      <div class="stat-label">Doanh thu Bakery</div>
-      <div class="stat-value c-green money"><?= number_format($bakery_today['revenue']) ?>đ</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Tiền mặt Bakery</div>
-      <div class="stat-value c-orange money"><?= number_format($bakery_today['cash']) ?>đ</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Chuyển khoản Bakery</div>
-      <div class="stat-value c-purple money"><?= number_format($bakery_today['bank']) ?>đ</div>
-    </div>
-  </div>
-
-  <p class="section-title" style="margin-bottom:10px;color:var(--s400);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;">CAFE — HÔM NAY</p>
-  <div class="stats-grid" style="margin-bottom:20px;">
-    <div class="stat-card">
-      <div class="stat-label">Doanh thu Cafe</div>
-      <div class="stat-value c-green money"><?= number_format($cafe_today['revenue']) ?>đ</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Tiền mặt Cafe</div>
-      <div class="stat-value c-orange money"><?= number_format($cafe_today['cash']) ?>đ</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Chuyển khoản Cafe</div>
-      <div class="stat-value c-purple money"><?= number_format($cafe_today['bank']) ?>đ</div>
-    </div>
-  </div>
-
-  <!-- Stats month -->
-  <p class="section-title" style="margin-bottom:10px;color:var(--s400);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;">THÁNG <?= date('m/Y') ?></p>
-  <div class="stats-grid" style="margin-bottom:28px;">
-    <div class="stat-card">
-      <div class="stat-label">Doanh thu tháng</div>
-      <div class="stat-value c-green money"><?= number_format($month['revenue']) ?>đ</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Số hóa đơn</div>
-      <div class="stat-value c-blue"><?= number_format($month['total_orders']) ?></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Doanh thu Bakery tháng</div>
-      <div class="stat-value c-green money"><?= number_format($bakery_month['revenue']) ?>đ</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Doanh thu Cafe tháng</div>
-      <div class="stat-value c-green money"><?= number_format($cafe_month) ?>đ</div>
-    </div>
-  </div>
-
-  <!-- Top products -->
-  <div class="grid g2" style="gap:14px;">
-    <div class="card">
-      <div class="section-title">🔥 Top 10 bán chạy nhất</div>
-      <?php $r=1; while($row=$top_qty->fetch_assoc()): ?>
-      <div class="rank-item">
-        <div class="rank-num <?= $r<=3?'top':'' ?>"><?= $r++ ?></div>
-        <span class="rank-name"><?= htmlspecialchars($row['name']) ?></span>
-        <span class="rank-val"><?= number_format($row['qty']) ?></span>
+  <section class="dashboard-section" aria-labelledby="dashboard-today">
+    <h2 id="dashboard-today" class="section-title">Hôm nay</h2>
+    <div class="dashboard-overview">
+      <div class="card dashboard-hero">
+        <div>
+          <div class="stat-label">Doanh thu hôm nay</div>
+          <div class="stat-value money"><?= number_format($today['revenue']) ?>đ</div>
+          <div class="stat-sub"><?= number_format($today['total_orders']) ?> hóa đơn</div>
+        </div>
+        <div class="dashboard-average">
+          <div class="stat-label">Trung bình mỗi đơn</div>
+          <div class="stat-value money"><?= number_format($avg_today) ?>đ</div>
+        </div>
       </div>
-      <?php endwhile; ?>
-    </div>
-
-    <div class="card">
-      <div class="section-title">💰 Top 10 theo doanh thu</div>
-      <?php $r=1; while($row=$top_rev->fetch_assoc()): ?>
-      <div class="rank-item">
-        <div class="rank-num <?= $r<=3?'top':'' ?>"><?= $r++ ?></div>
-        <span class="rank-name"><?= htmlspecialchars($row['name']) ?></span>
-        <span class="rank-val money"><?= number_format($row['revenue']) ?>đ</span>
+      <div class="dashboard-payments">
+        <div class="stat-card">
+          <div class="stat-label">Tiền mặt</div>
+          <div class="stat-value money"><?= number_format($cash_today['t']) ?>đ</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Chuyển khoản</div>
+          <div class="stat-value money"><?= number_format($bank_today['t']) ?>đ</div>
+        </div>
       </div>
-      <?php endwhile; ?>
     </div>
+  </section>
+
+  <section class="dashboard-section" aria-labelledby="dashboard-channels">
+    <h2 id="dashboard-channels" class="section-title">Doanh thu theo khu vực hôm nay</h2>
+    <div class="dashboard-channels">
+      <?php foreach (['Bakery' => $bakery_today, 'Cafe' => $cafe_today] as $area => $figures): ?>
+        <div class="card dashboard-channel">
+          <h3><?= $area ?></h3>
+          <div class="dashboard-channel-values">
+            <div>
+              <div class="stat-label">Doanh thu</div>
+              <div class="stat-value c-green money"><?= number_format($figures['revenue']) ?>đ</div>
+            </div>
+            <div>
+              <div class="stat-label">Tiền mặt</div>
+              <div class="stat-value money"><?= number_format($figures['cash']) ?>đ</div>
+            </div>
+            <div>
+              <div class="stat-label">Chuyển khoản</div>
+              <div class="stat-value money"><?= number_format($figures['bank']) ?>đ</div>
+            </div>
+          </div>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </section>
+
+  <section class="dashboard-section" aria-labelledby="dashboard-month">
+    <h2 id="dashboard-month" class="section-title">Tháng <?= date('m/Y') ?></h2>
+    <div class="stats-grid dashboard-month">
+      <div class="stat-card">
+        <div class="stat-label">Doanh thu tháng</div>
+        <div class="stat-value c-green money"><?= number_format($month['revenue']) ?>đ</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Số hóa đơn</div>
+        <div class="stat-value"><?= number_format($month['total_orders']) ?></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Doanh thu Bakery</div>
+        <div class="stat-value money"><?= number_format($bakery_month['revenue']) ?>đ</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Doanh thu Cafe</div>
+        <div class="stat-value money"><?= number_format($cafe_month) ?>đ</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid g2">
+    <section class="card">
+      <h2 class="section-title">10 món bán chạy nhất</h2>
+      <?php $r = 1; while ($row = $top_qty->fetch_assoc()): ?>
+        <div class="rank-item">
+          <div class="rank-num <?= $r <= 3 ? 'top' : '' ?>"><?= $r++ ?></div>
+          <span class="rank-name"><?= htmlspecialchars($row['name']) ?></span>
+          <span class="rank-val"><?= number_format($row['qty']) ?></span>
+        </div>
+      <?php endwhile; ?>
+    </section>
+    <section class="card">
+      <h2 class="section-title">10 món có doanh thu cao nhất</h2>
+      <?php $r = 1; while ($row = $top_rev->fetch_assoc()): ?>
+        <div class="rank-item">
+          <div class="rank-num <?= $r <= 3 ? 'top' : '' ?>"><?= $r++ ?></div>
+          <span class="rank-name"><?= htmlspecialchars($row['name']) ?></span>
+          <span class="rank-val money"><?= number_format($row['revenue']) ?>đ</span>
+        </div>
+      <?php endwhile; ?>
+    </section>
   </div>
-</div>
+</main>
 </body>
 </html>

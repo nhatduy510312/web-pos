@@ -5,7 +5,6 @@
   const print = document.getElementById('posPrintReceipt');
   const repeat = document.querySelector('[data-pos-print-again]');
   const retry = document.getElementById('posRetryPrint');
-  const manual = document.getElementById('posBrowserPrint');
   let failed = [];
 
   function show(message, error = false) {
@@ -16,7 +15,7 @@
   async function send(destination = '') {
     if (print.disabled) return;
     window.hidePreparationSheet();
-    const buttons = [print, repeat, retry, manual];
+    const buttons = [print, repeat, retry];
     buttons.forEach(button => { button.disabled = true; });
     show('Đang gửi yêu cầu in…');
     try {
@@ -40,5 +39,4 @@
       send(failed.length === 1 ? failed[0].destination : '');
     }
   });
-  manual.addEventListener('click', () => window.print());
 })();

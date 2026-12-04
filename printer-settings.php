@@ -27,7 +27,7 @@ requireRole(['admin', 'staff', 'user']);
 <?php require __DIR__ . '/menu.php'; ?>
 <main class="page-content windows-printers" id="windowsPrinterSetup" data-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
   <div class="page-hdr">
-    <div class="page-hdr-left"><h1>🖨 Cài đặt máy in</h1><p>Chọn máy in Windows cho quầy pha chế và bếp bánh.</p></div>
+    <div class="page-hdr-left"><h1>Cài đặt máy in</h1><p>Chọn máy in Windows cho quầy pha chế và bếp bánh.</p></div>
   </div>
   <section class="card" style="margin-bottom:14px">
     <h2 class="section-title">Máy Windows tại quầy</h2>

@@ -23,16 +23,17 @@ function renderTablesHtml($conn)
         $id    = (int)$t['id'];
         $name  = htmlspecialchars($t['table_name'], ENT_QUOTES);
         $cname = htmlspecialchars($t['customer_name'] ?? '', ENT_QUOTES);
-        $amt   = $busy ? number_format($t['total_amount']) : '';
+        $amt   = $busy ? number_format($t['total_amount'], 0, ',', '.') : '';
 
         $stateClass = $busy ? 'tbl-occupied' : 'tbl-empty';
         ?>
         <button type="button" class="table-btn <?= $stateClass ?>"
              id="table_<?= $id ?>"
+             aria-pressed="false"
              onclick="selectTable(<?= $id ?>)">
           <span class="tbl-name"><?= $name ?></span>
           <?php if ($busy): ?>
-            <span class="tbl-badge"><?= $items ?> món · <?= $amt ?> đ</span>
+            <span class="tbl-badge"><?= $items ?> món · <?= $amt ?>đ</span>
             <?php if ($cname): ?>
               <span class="tbl-cust">👤 <?= $cname ?></span>
             <?php endif; ?>

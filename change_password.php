@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="page-content" style="max-width:520px;margin:0 auto;">
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>🔑 Đổi mật khẩu</h1>
+      <h1>Đổi mật khẩu</h1>
       <p>Bảo vệ tài khoản đăng nhập của bạn</p>
     </div>
   </div>
