@@ -5,22 +5,20 @@ requireRole(['admin', 'staff', 'user']);
 requireCsrfForFormPost();
 
 $isAdmin = ($_SESSION['role'] ?? '') === 'admin';
+$today = date('Y-m-d');
 $error = '';
 $success = isset($_GET['saved']) ? 'Đã lưu ca làm việc.' : (isset($_GET['deleted']) ? 'Đã xóa ca làm việc.' : '');
-$currentEmployee = null;
-
-if (!$isAdmin) {
-    $userId = (int)($_SESSION['user_id'] ?? 0);
-    $stmt = $conn->prepare(
-        "SELECT e.id, e.name, e.employee_type
-         FROM users u
-         JOIN employees e ON e.id = u.employee_id
-         WHERE u.id = ? LIMIT 1"
-    );
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $currentEmployee = $stmt->get_result()->fetch_assoc();
-}
+$userId = (int)($_SESSION['user_id'] ?? 0);
+$stmt = $conn->prepare(
+    "SELECT e.id, e.name, e.employee_type
+     FROM users u
+     JOIN employees e ON e.id = u.employee_id
+     WHERE u.id = ? LIMIT 1"
+);
+$stmt->bind_param('i', $userId);
+$stmt->execute();
+$currentEmployee = $stmt->get_result()->fetch_assoc();
+$employeeId = (int)($currentEmployee['id'] ?? 0);
 
 if (isset($_POST['delete'])) {
     $attendanceId = (int)$_POST['delete'];
@@ -29,9 +27,8 @@ if (isset($_POST['delete'])) {
         $stmt = $conn->prepare("DELETE FROM attendance WHERE id = ?");
         $stmt->bind_param('i', $attendanceId);
     } elseif ($currentEmployee) {
-        $employeeId = (int)$currentEmployee['id'];
-        $stmt = $conn->prepare("DELETE FROM attendance WHERE id = ? AND employee_id = ?");
-        $stmt->bind_param('ii', $attendanceId, $employeeId);
+        $stmt = $conn->prepare("DELETE FROM attendance WHERE id = ? AND employee_id = ? AND work_date >= ?");
+        $stmt->bind_param('iis', $attendanceId, $employeeId, $today);
     } else {
         $stmt = null;
         $error = 'Tài khoản chưa được liên kết với nhân viên nên không thể sửa chấm công.';
@@ -39,24 +36,42 @@ if (isset($_POST['delete'])) {
 
     if ($stmt) {
         $stmt->execute();
-        header('Location: attendance.php?deleted=1');
-        exit;
+        if ($isAdmin || $stmt->affected_rows > 0) {
+            header('Location: attendance.php?deleted=1');
+            exit;
+        }
+        $error = 'Bạn chỉ có thể xóa ca của mình khi ngày làm chưa kết thúc.';
     }
-}
+} elseif (isset($_POST['save']) || isset($_POST['save_makeup'])) {
+    $isMakeup = isset($_POST['save_makeup']);
+    $attendanceEmployee = $currentEmployee;
+    if ($isMakeup) {
+        requireRole('admin');
+        $targetId = (int)filter_var($_POST['employee_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $stmt = $conn->prepare("SELECT id, employee_type FROM employees WHERE id = ? LIMIT 1");
+        $stmt->bind_param('i', $targetId);
+        $stmt->execute();
+        $attendanceEmployee = $stmt->get_result()->fetch_assoc();
+    }
 
-if (isset($_POST['save'])) {
-    $eid = $isAdmin
-        ? (int)($_POST['employee_id'] ?? 0)
-        : (int)($currentEmployee['id'] ?? 0);
     $workDate = $_POST['work_date'] ?? '';
     $checkIn = $_POST['check_in'] ?? '';
     $checkOut = $_POST['check_out'] ?? '';
+    $parsedWorkDate = is_string($workDate) && preg_match('/^\d{4}-\d{2}-\d{2}\z/', $workDate)
+        ? DateTimeImmutable::createFromFormat('!Y-m-d', $workDate)
+        : false;
 
-    if ($eid <= 0) {
-        $error = $isAdmin ? 'Vui lòng chọn nhân viên.' : 'Tài khoản chưa được liên kết với nhân viên.';
-    } elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $workDate)) {
+    if (!$attendanceEmployee) {
+        $error = $isMakeup ? 'Vui lòng chọn nhân viên hợp lệ.' : 'Tài khoản chưa được liên kết với nhân viên.';
+    } elseif (!$parsedWorkDate || $parsedWorkDate->format('Y-m-d') !== $workDate) {
         $error = 'Ngày làm việc không hợp lệ.';
-    } elseif (!preg_match('/^\d{2}:\d{2}$/', $checkIn) || !preg_match('/^\d{2}:\d{2}$/', $checkOut)) {
+    } elseif ($isMakeup && $workDate >= $today) {
+        $error = 'Ca bù chỉ áp dụng cho ngày làm việc đã kết thúc.';
+    } elseif (!$isMakeup && $workDate < $today) {
+        $error = 'Ngày làm việc đã kết thúc. Bạn không thể chấm công bù.';
+    } elseif (!is_string($checkIn) || !is_string($checkOut)
+        || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d\z/', $checkIn)
+        || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d\z/', $checkOut)) {
         $error = 'Giờ vào hoặc giờ ra không hợp lệ.';
     } else {
         $startAt = strtotime($workDate . ' ' . $checkIn);
@@ -65,33 +80,25 @@ if (isset($_POST['save'])) {
         if ($endAt <= $startAt) {
             $error = 'Giờ ra phải sau giờ vào.';
         } else {
-            $stmt = $conn->prepare("SELECT employee_type FROM employees WHERE id = ? LIMIT 1");
-            $stmt->bind_param('i', $eid);
+            $attendanceEmployeeId = (int)$attendanceEmployee['id'];
+            $workHours = round(($endAt - $startAt) / 3600, 2);
+            $hourSalary = $attendanceEmployee['employee_type'] === 'official' ? 25000 : 20000;
+            $salary = $workHours * $hourSalary;
+            $stmt = $conn->prepare(
+                "INSERT INTO attendance(employee_id, work_date, check_in, check_out, work_hours, salary)
+                 VALUES(?, ?, ?, ?, ?, ?)"
+            );
+            $stmt->bind_param('isssdd', $attendanceEmployeeId, $workDate, $checkIn, $checkOut, $workHours, $salary);
             $stmt->execute();
-            $employee = $stmt->get_result()->fetch_assoc();
-
-            if (!$employee) {
-                $error = 'Không tìm thấy nhân viên.';
-            } else {
-                $workHours = round(($endAt - $startAt) / 3600, 2);
-                $hourSalary = $employee['employee_type'] === 'official' ? 25000 : 20000;
-                $salary = $workHours * $hourSalary;
-                $stmt = $conn->prepare(
-                    "INSERT INTO attendance(employee_id, work_date, check_in, check_out, work_hours, salary)
-                     VALUES(?, ?, ?, ?, ?, ?)"
-                );
-                $stmt->bind_param('isssdd', $eid, $workDate, $checkIn, $checkOut, $workHours, $salary);
-                $stmt->execute();
-                header('Location: attendance.php?saved=1');
-                exit;
-            }
+            header('Location: attendance.php?saved=1');
+            exit;
         }
     }
 }
 
-$employees = $isAdmin ? $conn->query("SELECT * FROM employees ORDER BY name") : null;
-
 if ($isAdmin) {
+    $yesterday = date('Y-m-d', strtotime($today . ' -1 day'));
+    $employees = $conn->query("SELECT id, name FROM employees ORDER BY name, id");
     $list = $conn->query(
         "SELECT a.*, e.name AS emp_name, e.employee_type
          FROM attendance a
@@ -99,7 +106,6 @@ if ($isAdmin) {
          ORDER BY a.work_date DESC, a.id DESC"
     );
 } elseif ($currentEmployee) {
-    $employeeId = (int)$currentEmployee['id'];
     $stmt = $conn->prepare(
         "SELECT a.*, e.name AS emp_name, e.employee_type
          FROM attendance a
@@ -147,41 +153,66 @@ if ($isAdmin) {
   <div class="alert alert-warn">
     ⚠️ Tài khoản này chưa được liên kết với hồ sơ nhân viên. Vui lòng nhờ admin vào mục Tài khoản để tạo tài khoản Nhân viên POS riêng.
   </div>
-  <?php else: ?>
+  <?php endif; ?>
+  <?php if ($currentEmployee): ?>
   <div class="card" style="margin-bottom:14px;">
-    <div class="section-title">➕ Thêm ca làm việc</div>
+    <div class="section-title">Chấm công cho <?= htmlspecialchars($currentEmployee['name']) ?></div>
+    <p class="text-muted text-sm" style="margin-bottom:12px;">Khi ngày làm kết thúc, hệ thống sẽ khóa chấm công cho ngày đó.</p>
     <form method="post">
+      <?= csrf_field() ?>
       <div class="form-row">
-        <div class="form-group" style="flex:2;">
-          <label class="form-label">Nhân viên</label>
-          <?php if ($isAdmin): ?>
-          <select name="employee_id" class="form-select" required>
-            <option value="">-- Chọn nhân viên --</option>
-            <?php while ($employee = $employees->fetch_assoc()): ?>
-            <option value="<?= (int)$employee['id'] ?>"><?= htmlspecialchars($employee['name']) ?></option>
-            <?php endwhile; ?>
-          </select>
-          <?php else: ?>
-          <input type="text" class="form-input" value="<?= htmlspecialchars($currentEmployee['name']) ?>" readonly>
-          <?php endif; ?>
+        <div class="form-group">
+          <label class="form-label" for="attendance-date">Ngày làm</label>
+          <input type="date" id="attendance-date" name="work_date" class="form-input" value="<?= $today ?>" min="<?= $today ?>" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Ngày làm</label>
-          <input type="date" name="work_date" class="form-input" value="<?= date('Y-m-d') ?>" required>
+          <label class="form-label" for="attendance-check-in">Giờ vào</label>
+          <input type="time" id="attendance-check-in" name="check_in" class="form-input" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Giờ vào</label>
-          <input type="time" name="check_in" class="form-input" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Giờ ra</label>
-          <input type="time" name="check_out" class="form-input" required>
+          <label class="form-label" for="attendance-check-out">Giờ ra</label>
+          <input type="time" id="attendance-check-out" name="check_out" class="form-input" required>
         </div>
         <button type="submit" name="save" class="btn btn-primary">Lưu ca</button>
       </div>
     </form>
   </div>
+  <?php endif; ?>
 
+  <?php if ($isAdmin): ?>
+  <div class="card" style="margin-bottom:14px;">
+    <div class="section-title">Thêm ca bù cho nhân viên</div>
+    <form method="post">
+      <?= csrf_field() ?>
+      <div class="form-row">
+        <div class="form-group" style="flex:2;">
+          <label class="form-label" for="makeup-employee">Nhân viên</label>
+          <select id="makeup-employee" name="employee_id" class="form-select" required>
+            <option value="">Chọn nhân viên</option>
+            <?php while ($employee = $employees->fetch_assoc()): ?>
+            <option value="<?= (int)$employee['id'] ?>"><?= htmlspecialchars($employee['name']) ?></option>
+            <?php endwhile; ?>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="makeup-date">Ngày làm</label>
+          <input type="date" id="makeup-date" name="work_date" class="form-input" value="<?= $yesterday ?>" max="<?= $yesterday ?>" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="makeup-check-in">Giờ vào</label>
+          <input type="time" id="makeup-check-in" name="check_in" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="makeup-check-out">Giờ ra</label>
+          <input type="time" id="makeup-check-out" name="check_out" class="form-input" required>
+        </div>
+        <button type="submit" name="save_makeup" class="btn btn-primary">Lưu ca bù</button>
+      </div>
+    </form>
+  </div>
+  <?php endif; ?>
+
+  <?php if ($isAdmin || $currentEmployee): ?>
   <div class="tbl-wrap">
     <table class="tbl" data-pos-cards>
       <thead>
@@ -213,9 +244,14 @@ if ($isAdmin) {
           <td><?= substr($row['check_out'], 0, 5) ?></td>
           <td class="text-right"><?= number_format($row['work_hours'], 1) ?>h</td>
           <td>
+            <?php if (!$isAdmin && $row['work_date'] < $today): ?>
+            <span class="badge badge-gray">Đã khóa</span>
+            <?php else: ?>
             <form method="post" onsubmit="return confirm('Xóa ca này?')" style="margin:0;">
+              <?= csrf_field() ?>
               <button type="submit" name="delete" value="<?= (int)$row['id'] ?>" class="btn btn-sm btn-danger" aria-label="Xóa ca">🗑</button>
             </form>
+            <?php endif; ?>
           </td>
         </tr>
         <?php endwhile; endif; ?>

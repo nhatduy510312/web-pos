@@ -240,7 +240,8 @@ $mismatch = $report ? count(array_filter($report['days'], fn(array $day): bool =
             </div>
             <div class="form-group">
               <label class="form-label" for="online-amount">Số tiền đã trả (đ)</label>
-              <input class="form-input" type="text" inputmode="numeric" id="online-amount" name="amount" value="<?= er_h($onlineForm['amount']) ?>" placeholder="150.000" required>
+              <input class="form-input" type="text" inputmode="numeric" data-money-input data-money-positive data-money-max-digits="10"
+                     id="online-amount" name="amount" value="<?= er_h($onlineForm['amount']) ?>" placeholder="150.000" required>
             </div>
             <div class="form-group expense-form-wide">
               <label class="form-label" for="online-item">Nội dung mua hàng</label>
@@ -427,40 +428,5 @@ $mismatch = $report ? count(array_filter($report['days'], fn(array $day): bool =
     <?php endif; ?>
   <?php endif; ?>
 </main>
-<script>
-(() => {
-  const amount = document.getElementById('online-amount');
-  if (!amount) return;
-
-  amount.addEventListener('input', event => {
-    const value = amount.value.trim();
-    const grouped = /^(?:[0-9]+|[0-9]{1,3}([.,])[0-9]{3}(?:\1[0-9]{3})*)$/;
-    if (/[^0-9.,]/.test(value) || (event.inputType === 'insertFromPaste' && value && !grouped.test(value))) {
-      amount.setCustomValidity('Nhập số tiền bằng đồng, ví dụ 150000 hoặc 150.000.');
-      return;
-    }
-
-    const digits = value.replace(/[^0-9]/g, '');
-    if (digits.length > 10) {
-      amount.setCustomValidity('Số tiền có tối đa 10 chữ số.');
-      return;
-    }
-    amount.setCustomValidity('');
-
-    const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    if (formatted === amount.value) return;
-
-    const digitsBeforeCursor = amount.value.slice(0, amount.selectionStart).replace(/[^0-9]/g, '').length;
-    amount.value = formatted;
-    let cursor = 0;
-    let digitsSeen = 0;
-    while (cursor < formatted.length && digitsSeen < digitsBeforeCursor) {
-      if (formatted[cursor] !== '.') digitsSeen++;
-      cursor++;
-    }
-    amount.setSelectionRange(cursor, cursor);
-  });
-})();
-</script>
 </body>
 </html>

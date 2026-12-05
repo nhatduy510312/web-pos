@@ -42,23 +42,31 @@ if (isset($_POST['delete_deposit']) && !$closed) {
     header("Location: cashbook.php?date=$today"); exit;
 }
 
-if (isset($_POST['save_opening']) && !$closed) {
-    $amount = (float)str_replace('.', '', $_POST['amount']);
+$amount = null;
+$amountError = '';
+if (!$closed && (isset($_POST['save_opening']) || isset($_POST['add_expense']) || isset($_POST['add_deposit']))) {
+    $rawAmount = is_string($_POST['amount'] ?? null) ? trim($_POST['amount']) : '';
+    if (preg_match('/^(?:[0-9]+|[0-9]{1,3}([.,])[0-9]{3}(?:\1[0-9]{3})*)$/D', $rawAmount)) {
+        $amount = (float)str_replace(['.', ','], '', $rawAmount);
+    } else {
+        $amountError = 'Nhập số tiền bằng đồng, ví dụ 150000 hoặc 150.000.';
+    }
+}
+
+if (isset($_POST['save_opening']) && $amount !== null) {
     $stmt = $conn->prepare("INSERT INTO cash_opening(opening_date,amount) VALUES(?,?) ON DUPLICATE KEY UPDATE amount=?");
     $stmt->bind_param("sdd", $today, $amount, $amount);
     $stmt->execute();
 }
 
-if (isset($_POST['add_expense']) && !$closed) {
-    $amount = (float)str_replace('.', '', $_POST['amount']);
+if (isset($_POST['add_expense']) && $amount !== null) {
     $note   = trim($_POST['note']);
     $stmt = $conn->prepare("INSERT INTO cash_expenses(expense_date,amount,note) VALUES(?,?,?)");
     $stmt->bind_param("sds", $today, $amount, $note);
     $stmt->execute();
 }
 
-if (isset($_POST['add_deposit']) && !$closed) {
-    $amount = (float)str_replace('.', '', $_POST['amount']);
+if (isset($_POST['add_deposit']) && $amount !== null) {
     $note   = trim($_POST['note']);
     $stmt = $conn->prepare("INSERT INTO cash_deposit(deposit_date,amount,note) VALUES(?,?,?)");
     $stmt->bind_param("sds", $today, $amount, $note);
@@ -249,6 +257,9 @@ $isToday = $today === date('Y-m-d');
 <body>
 <?php include 'menu.php'; ?>
 <div class="page-content">
+  <?php if ($amountError !== ''): ?>
+  <div class="alert alert-err" role="alert"><?= htmlspecialchars($amountError) ?></div>
+  <?php endif; ?>
 
   <!-- Header -->
   <div class="page-hdr">
@@ -375,7 +386,7 @@ $isToday = $today === date('Y-m-d');
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">Số tiền</label>
-            <input type="text" name="amount" class="form-input money-input" inputmode="numeric" aria-label="Tiền mặt đầu ca"
+            <input type="text" name="amount" class="form-input money-input" inputmode="numeric" data-money-input aria-label="Tiền mặt đầu ca"
                    value="<?= number_format($openingCash) ?>" required style="width:160px;">
           </div>
           <button type="submit" name="save_opening" class="btn btn-primary">Lưu</button>
@@ -434,7 +445,7 @@ $isToday = $today === date('Y-m-d');
       <?php if (!$closed): ?>
       <form method="post" class="inline-form cb-transaction-form" style="border-top:1px solid var(--s100);margin-top:10px;padding-top:10px;">
         <div>
-          <input type="text" name="amount" class="form-input money-input" inputmode="numeric" aria-label="Số tiền chi" placeholder="Số tiền" required>
+          <input type="text" name="amount" class="form-input money-input" inputmode="numeric" data-money-input aria-label="Số tiền chi" placeholder="Số tiền" required>
         </div>
         <div>
           <input type="text" name="note" class="form-input" aria-label="Nội dung chi" placeholder="Nội dung chi">
@@ -471,7 +482,7 @@ $isToday = $today === date('Y-m-d');
       <?php if (!$closed): ?>
       <form method="post" class="inline-form cb-transaction-form" style="border-top:1px solid var(--s100);margin-top:10px;padding-top:10px;">
         <div>
-          <input type="text" name="amount" class="form-input money-input" inputmode="numeric" aria-label="Số tiền nộp" placeholder="Số tiền" required>
+          <input type="text" name="amount" class="form-input money-input" inputmode="numeric" data-money-input aria-label="Số tiền nộp" placeholder="Số tiền" required>
         </div>
         <div>
           <input type="text" name="note" class="form-input" aria-label="Nội dung nộp" placeholder="Nội dung nộp">
@@ -486,13 +497,5 @@ $isToday = $today === date('Y-m-d');
   </div>
 </div>
 
-<script>
-document.querySelectorAll('.money-input').forEach(el => {
-  el.addEventListener('input', function() {
-    const v = this.value.replace(/\D/g,'');
-    this.value = v ? Number(v).toLocaleString('vi-VN') : '';
-  });
-});
-</script>
 </body>
 </html>

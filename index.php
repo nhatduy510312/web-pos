@@ -413,7 +413,7 @@ $products = $conn->query("
 
       <div class="pay-section" id="cashSection">
         <input type="text" id="cashReceived" class="pay-input"
-               inputmode="numeric" aria-label="Tiền khách đưa" placeholder="Tiền khách đưa" oninput="formatMoney(this);calcChange()">
+               inputmode="numeric" data-money-input aria-label="Tiền khách đưa" placeholder="Tiền khách đưa">
         <div class="change-box mt-8">
           <span class="c-label">Tiền thừa</span>
           <span class="c-val money" id="changeAmt">0đ</span>
@@ -424,11 +424,11 @@ $products = $conn->query("
         <div class="pay-row">
           <div>
             <label for="mixedCash">Tiền mặt</label>
-            <input type="text" id="mixedCash" class="pay-input" inputmode="numeric" placeholder="0" oninput="formatMoney(this)">
+            <input type="text" id="mixedCash" class="pay-input" inputmode="numeric" data-money-input placeholder="0">
           </div>
           <div>
             <label for="mixedBank">Chuyển khoản</label>
-            <input type="text" id="mixedBank" class="pay-input" inputmode="numeric" placeholder="0" oninput="formatMoney(this)">
+            <input type="text" id="mixedBank" class="pay-input" inputmode="numeric" data-money-input placeholder="0">
           </div>
         </div>
       </div>
@@ -468,10 +468,6 @@ function esc(s) {
 }
 function fmt(n)  { return Number(n).toLocaleString('vi-VN'); }
 function parseMoney(s) { return parseFloat(String(s).replace(/\./g,'').replace(/,/g,'')) || 0; }
-function formatMoney(el) {
-  const v = el.value.replace(/[^0-9]/g,'');
-  el.value = v === '' ? '' : Number(v).toLocaleString('vi-VN');
-}
 function $id(id) { return document.getElementById(id); }
 
 /* ── Update cart tab badge ── */
@@ -645,9 +641,11 @@ function calcDiscount() {
 
 function calcChange() {
   const total = parseMoney($id('finalTotal').textContent);
-  const recv  = parseMoney($id('cashReceived').value);
+  const input = $id('cashReceived');
+  const recv  = input.validity.valid ? parseMoney(input.value) : 0;
   $id('changeAmt').textContent = fmt(Math.max(0, recv - total)) + 'đ';
 }
+$id('cashReceived').addEventListener('pos-money-input', calcChange);
 
 /* ── Search & filter ── */
 function removeAccents(s) {
@@ -698,11 +696,17 @@ function checkout() {
   const total = raw - disc;
 
   let cash = 0, bank = 0;
-  if (payMode === 'cash')      { cash = total; }
+  if (payMode === 'cash') {
+    if (!$id('cashReceived').reportValidity()) return;
+    cash = total;
+  }
   else if (payMode === 'bank') { bank = total; }
   else {
-    cash = parseMoney($id('mixedCash').value);
-    bank = parseMoney($id('mixedBank').value);
+    const cashInput = $id('mixedCash');
+    const bankInput = $id('mixedBank');
+    if (!cashInput.reportValidity() || !bankInput.reportValidity()) return;
+    cash = parseMoney(cashInput.value);
+    bank = parseMoney(bankInput.value);
     if (cash + bank < total) { alert('Chưa đủ số tiền thanh toán'); return; }
   }
 

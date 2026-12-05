@@ -741,6 +741,7 @@ if (!$newIngredientRows) {
               name="price"
               class="form-input money-input"
               inputmode="numeric"
+              data-money-input
               data-total-price
               placeholder="Giá"
               value="<?= htmlspecialchars($_POST['price'] ?? '') ?>"
@@ -776,6 +777,7 @@ if (!$newIngredientRows) {
                   name="cafe_revenue_amount"
                   class="form-input money-input"
                   inputmode="numeric"
+                  data-money-input
                   data-cafe-amount
                   value="<?= htmlspecialchars($_POST['cafe_revenue_amount'] ?? '') ?>"
                   placeholder="VD: 30.000"
@@ -788,6 +790,7 @@ if (!$newIngredientRows) {
                   name="bakery_revenue_amount"
                   class="form-input money-input"
                   inputmode="numeric"
+                  data-money-input
                   data-bakery-amount
                   value="<?= htmlspecialchars($_POST['bakery_revenue_amount'] ?? '') ?>"
                   placeholder="VD: 65.000"
@@ -959,7 +962,7 @@ if (!$newIngredientRows) {
 
       <div>
         <label class="form-label">Giá bán (đ)</label>
-        <input type="text" name="price" class="edit-input money-input" inputmode="numeric" data-total-price value="<?= number_format($row['price']) ?>">
+        <input type="text" name="price" class="edit-input money-input" inputmode="numeric" data-money-input data-total-price value="<?= number_format($row['price']) ?>">
       </div>
 
       <div>
@@ -1010,6 +1013,7 @@ if (!$newIngredientRows) {
                 name="cafe_revenue_amount"
                 class="form-input money-input"
                 inputmode="numeric"
+                data-money-input
                 data-cafe-amount
                 value="<?= $rowCafeRevenue !== null ? number_format($rowCafeRevenue) : '' ?>"
                 placeholder="VD: 30.000"
@@ -1022,6 +1026,7 @@ if (!$newIngredientRows) {
                 name="bakery_revenue_amount"
                 class="form-input money-input"
                 inputmode="numeric"
+                data-money-input
                 data-bakery-amount
                 value="<?= $rowBakeryRevenue !== null ? number_format($rowBakeryRevenue) : '' ?>"
                 placeholder="VD: 65.000"
@@ -1085,14 +1090,6 @@ function removeNewRecipeRow(button) {
   button.closest('.new-ingredient-row').remove();
 }
 
-/* Format money inputs */
-document.querySelectorAll('.money-input').forEach(el => {
-  el.addEventListener('input', function() {
-    const v = this.value.replace(/\D/g,'');
-    this.value = v ? Number(v).toLocaleString('vi-VN') : '';
-  });
-});
-
 /* Tự tính phần doanh thu còn lại của combo theo giá bán. */
 document.querySelectorAll('[data-revenue-split-form]').forEach(form => {
   const totalInput = form.querySelector('[data-total-price]');
@@ -1100,21 +1097,27 @@ document.querySelectorAll('[data-revenue-split-form]').forEach(form => {
   const bakeryInput = form.querySelector('[data-bakery-amount]');
   if (!totalInput || !cafeInput || !bakeryInput) return;
 
-  const readMoney = input => Number((input.value || '').replace(/\D/g, ''));
+  const readMoney = input => Number(input.value.replace(/[.,]/g, ''));
   const formatMoney = value => Number(value).toLocaleString('vi-VN');
   const syncOtherSide = (source, target) => {
+    if (!source.validity.valid || target === document.activeElement) return;
     if (source.value.trim() === '') {
       target.value = '';
+      target.setCustomValidity('');
       return;
     }
+    if (!totalInput.validity.valid) return;
     const total = readMoney(totalInput);
     const sourceAmount = readMoney(source);
-    if (total >= sourceAmount) target.value = formatMoney(total - sourceAmount);
+    if (total >= sourceAmount) {
+      target.value = formatMoney(total - sourceAmount);
+      target.setCustomValidity('');
+    }
   };
 
-  cafeInput.addEventListener('input', () => syncOtherSide(cafeInput, bakeryInput));
-  bakeryInput.addEventListener('input', () => syncOtherSide(bakeryInput, cafeInput));
-  totalInput.addEventListener('input', () => {
+  cafeInput.addEventListener('pos-money-input', () => syncOtherSide(cafeInput, bakeryInput));
+  bakeryInput.addEventListener('pos-money-input', () => syncOtherSide(bakeryInput, cafeInput));
+  totalInput.addEventListener('pos-money-input', () => {
     if (bakeryInput.value.trim() !== '') syncOtherSide(bakeryInput, cafeInput);
     else if (cafeInput.value.trim() !== '') syncOtherSide(cafeInput, bakeryInput);
   });

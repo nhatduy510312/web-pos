@@ -374,3 +374,4 @@ $navUsername = (string)($_SESSION['username'] ?? ($_SESSION['name'] ?? 'Tài kho
 </nav>
 <script src="assets/pos-nav.js?v=2" defer></script>
 <script src="assets/pos-responsive.js?v=2" defer></script>
+<script src="assets/pos-money-input.js?v=1" defer></script>

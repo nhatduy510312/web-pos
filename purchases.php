@@ -373,7 +373,7 @@ usort($activity, function (array $a, array $b): int {
           </div>
           <div>
             <label class="purchase-label" for="advance_amount">Số tiền ứng</label>
-            <input class="purchase-input" type="text" id="advance_amount" name="amount" data-money-input inputmode="numeric" pattern="[0-9.]+" maxlength="13" required placeholder="0" autocomplete="off" value="<?= purchaseH((string)$advanceForm['amount']) ?>">
+            <input class="purchase-input" type="text" id="advance_amount" name="amount" data-money-input data-money-positive data-money-max-digits="10" inputmode="numeric" required placeholder="0" autocomplete="off" value="<?= purchaseH((string)$advanceForm['amount']) ?>">
           </div>
           <div class="purchase-span-2">
             <label class="purchase-label" for="advance_note">Ghi chú</label>
@@ -414,7 +414,7 @@ usort($activity, function (array $a, array $b): int {
           </div>
           <div class="purchase-span-2">
             <label class="purchase-label" for="total_amount">Tổng tiền</label>
-            <input class="purchase-input" type="text" id="total_amount" name="total_amount" data-money-input inputmode="numeric" pattern="[0-9.]+" maxlength="13" required placeholder="0" autocomplete="off" value="<?= purchaseH((string)$form['total_amount']) ?>">
+            <input class="purchase-input" type="text" id="total_amount" name="total_amount" data-money-input data-money-positive data-money-max-digits="10" inputmode="numeric" required placeholder="0" autocomplete="off" value="<?= purchaseH((string)$form['total_amount']) ?>">
             <p class="purchase-help">Ví dụ: gõ 1000000, ô sẽ tự hiển thị 1.000.000</p>
           </div>
           <div class="purchase-span-2">
@@ -465,17 +465,6 @@ usort($activity, function (array $a, array $b): int {
     </section>
   </div>
 </div>
-<script>
-(function () {
-  function formatMoney(amount) {
-    let digits = amount.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-    amount.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  }
-  document.querySelectorAll('[data-money-input]').forEach(function (amount) {
-    amount.addEventListener('input', function () { formatMoney(amount); });
-    formatMoney(amount);
-  });
-})();
-</script>
+<script src="assets/pos-money-input.js?v=1" defer></script>
 </body>
 </html>

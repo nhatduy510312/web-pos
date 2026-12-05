@@ -50,3 +50,4 @@ $bakeryPreOrderPages = ['bakery_preorders.php', 'bakery_preorder_products.php'];
 </nav>
 <?= bakeryTranslationScript() ?>
 <script src="assets/bakery-nav.js?v=1" defer></script>
+<script src="assets/pos-money-input.js?v=1" defer></script>
