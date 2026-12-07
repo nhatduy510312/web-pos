@@ -3,10 +3,11 @@ include 'auth.php';
 include 'config.php';
 require 'vendor/autoload.php';
 use PhpOffice\PhpSpreadsheet\IOFactory;
-require_once __DIR__ . '/recipe_helpers.php';
+require_once __DIR__ . '/cafe_ingredient_catalog.php';
 requireRole('admin');
 
 $isAdmin = ($_SESSION['role'] ?? '') === 'admin';
+$ingredientOptions = cafeIngredientOptions(cafeRawIngredients($conn) ?? [], loadRecipeCatalog()['recipes']);
 $importError = '';
 $addError = '';
 $updateError = '';
@@ -259,11 +260,16 @@ if (isset($_POST['add'])) {
             $hotAmounts = productRecipePostArray('new_amount_hot');
             $icedAmounts = productRecipePostArray('new_amount_iced');
             $ingredientUnits = productRecipePostArray('new_ingredient_unit');
+            $ingredientSources = productRecipePostArray('new_ingredient_source');
             $ingredients = [];
 
             $ingredientRowCount = min(count($ingredientNames), 100);
             for ($index = 0; $index < $ingredientRowCount; $index++) {
                 $ingredientName = productRecipeCleanValue($ingredientNames[$index] ?? '');
+                $costSource = cafeIngredientRecipeSource($ingredientSources, $index, $ingredientOptions, [], $ingredientName);
+                if ($ingredientName === '') {
+                    $ingredientName = $ingredientOptions[$costSource]['name'] ?? '';
+                }
                 if ($ingredientName === '') {
                     continue;
                 }
@@ -283,12 +289,16 @@ if (isset($_POST['add'])) {
                     throw new RuntimeException('Một dòng nguyên liệu có nội dung quá dài.');
                 }
 
-                $ingredients[] = [
+                $ingredient = [
                     'name' => $ingredientName,
                     'amount' => $amount,
                     'unit' => $unit,
                     'sort_order' => count($ingredients) + 1,
                 ];
+                if ($costSource !== '') {
+                    $ingredient['cost_source'] = $costSource;
+                }
+                $ingredients[] = $ingredient;
             }
 
             $instructions = trim((string)($_POST['new_recipe_instructions'] ?? ''));
@@ -515,12 +525,14 @@ if ($addError !== '') {
     $postedHot = productRecipePostArray('new_amount_hot');
     $postedIced = productRecipePostArray('new_amount_iced');
     $postedUnits = productRecipePostArray('new_ingredient_unit');
+    $postedSources = productRecipePostArray('new_ingredient_source');
     $postedRowCount = max(
         count($postedNames),
         count($postedCommon),
         count($postedHot),
         count($postedIced),
-        count($postedUnits)
+        count($postedUnits),
+        count($postedSources)
     );
 
     for ($index = 0; $index < $postedRowCount; $index++) {
@@ -530,11 +542,12 @@ if ($addError !== '') {
             'hot' => (string)($postedHot[$index] ?? ''),
             'iced' => (string)($postedIced[$index] ?? ''),
             'unit' => (string)($postedUnits[$index] ?? ''),
+            'source' => (string)($postedSources[$index] ?? ''),
         ];
     }
 }
 if (!$newIngredientRows) {
-    $newIngredientRows[] = ['name' => '', 'common' => '', 'hot' => '', 'iced' => '', 'unit' => ''];
+    $newIngredientRows[] = ['name' => '', 'common' => '', 'hot' => '', 'iced' => '', 'unit' => '', 'source' => ''];
 }
 ?>
 <!DOCTYPE html>
@@ -842,7 +855,8 @@ if (!$newIngredientRows) {
             <div class="new-ingredient-row">
               <div class="form-group ingredient-main">
                 <label class="form-label">Nguyên liệu</label>
-                <input type="text" name="new_ingredient_name[]" class="form-input" value="<?= htmlspecialchars($row['name']) ?>" placeholder="Tên nguyên liệu">
+                <select name="new_ingredient_source[]" class="form-select" aria-label="Nguồn nguyên liệu"><?= cafeIngredientOptionTags($ingredientOptions, $row['source']) ?></select>
+                <input type="text" name="new_ingredient_name[]" class="form-input mt-4" value="<?= htmlspecialchars($row['name']) ?>" placeholder="Tên hiển thị">
               </div>
               <div class="form-group">
                 <label class="form-label">Chung</label>
@@ -1046,7 +1060,8 @@ if (!$newIngredientRows) {
   <div class="new-ingredient-row">
     <div class="form-group ingredient-main">
       <label class="form-label">Nguyên liệu</label>
-      <input type="text" name="new_ingredient_name[]" class="form-input" placeholder="Tên nguyên liệu">
+      <select name="new_ingredient_source[]" class="form-select" aria-label="Nguồn nguyên liệu"><?= cafeIngredientOptionTags($ingredientOptions, '') ?></select>
+      <input type="text" name="new_ingredient_name[]" class="form-input mt-4" placeholder="Tên hiển thị">
     </div>
     <div class="form-group">
       <label class="form-label">Chung</label>
@@ -1084,7 +1099,7 @@ function removeNewRecipeRow(button) {
   const rows = document.getElementById('newRecipeRows');
   if (!rows) return;
   if (rows.children.length === 1) {
-    rows.querySelectorAll('input').forEach(input => input.value = '');
+    rows.querySelectorAll('input, select').forEach(input => input.value = '');
     return;
   }
   button.closest('.new-ingredient-row').remove();

@@ -1,7 +1,9 @@
 <?php
 include 'auth.php';
 requireRole(['admin', 'staff', 'user']);
-require_once __DIR__ . '/recipe_helpers.php';
+require_once __DIR__ . '/cafe_cost_helpers.php';
+require_once __DIR__ . '/site/catalog.php';
+require_once __DIR__ . '/account_security.php';
 
 $isAdmin = ($_SESSION['role'] ?? '') === 'admin';
 $error = '';
@@ -10,7 +12,27 @@ $materials = [];
 $recipeData = null;
 $editorRecipe = null;
 $editCode = (string)($_POST['material_code'] ?? $_GET['edit'] ?? '');
+$ingredientOptions = [];
+$ingredientDb = null;
+$rawIngredients = null;
+$purchaseLookup = null;
+if ($isAdmin) {
+    try {
+        $ingredientDb = ghe_database();
+        enforceAccountSession($ingredientDb);
+        $isAdmin = ($_SESSION['role'] ?? '') === 'admin';
+        if ($isAdmin) {
+            $rawIngredients = cafeRawIngredients($ingredientDb);
+            $timezone = new DateTimeZone(getenv('POS_TIMEZONE') ?: 'Asia/Ho_Chi_Minh');
+            $today = (new DateTimeImmutable('today', $timezone))->format('Y-m-d');
+        }
+    } catch (Throwable $e) {
+        error_log('Ingredient editor catalog: ' . $e->getMessage());
+        $ingredientDb = null;
+    }
+}
 $isNewEditor = $isAdmin && isset($_GET['new']);
+$yieldUnits = cafeCostYieldUnits();
 
 function materialAdminCleanSingleLine($value)
 {
@@ -22,18 +44,10 @@ function materialAdminPostedArray($key)
     return isset($_POST[$key]) && is_array($_POST[$key]) ? $_POST[$key] : [];
 }
 
-function materialIsDrinkBaseRecipe($recipe)
-{
-    $sourceSheet = isset($recipe['source']['sheet'])
-        ? (string)$recipe['source']['sheet']
-        : '';
-
-    return ($recipe['type'] ?? '') === 'base'
-        && in_array($sourceSheet, ['ĐỒ UỐNG', 'ADMIN'], true);
-}
-
 try {
     $recipeData = recipeReadDataFile();
+    $ingredientOptions = cafeIngredientOptions($rawIngredients ?? [], $recipeData['recipes']);
+    unset($ingredientOptions['base:' . $editCode]);
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         requireRole('admin');
@@ -41,14 +55,38 @@ try {
 
         $materialName = materialAdminCleanSingleLine($_POST['material_name'] ?? '');
         $instructions = trim((string)($_POST['material_instructions'] ?? ''));
+        $yieldQuantity = is_string($_POST['yield_quantity'] ?? null) ? trim($_POST['yield_quantity']) : '';
+        $yieldUnit = is_string($_POST['yield_unit'] ?? null) ? $_POST['yield_unit'] : '';
         $ingredientNames = materialAdminPostedArray('material_ingredient_name');
         $ingredientAmounts = materialAdminPostedArray('material_ingredient_amount');
         $ingredientUnits = materialAdminPostedArray('material_ingredient_unit');
+        $ingredientCosts = materialAdminPostedArray('material_ingredient_cost');
+        $ingredientSources = materialAdminPostedArray('material_ingredient_source');
+        $purchaseUnits = materialAdminPostedArray('material_purchase_unit');
+        $purchaseQuantities = materialAdminPostedArray('material_purchase_quantity');
+        $existingIngredients = $recipeData['recipes'][$editCode]['ingredients'] ?? [];
         $ingredients = [];
 
         $rowCount = min(count($ingredientNames), 100);
         for ($index = 0; $index < $rowCount; $index++) {
             $ingredientName = materialAdminCleanSingleLine($ingredientNames[$index] ?? '');
+            $existingIngredient = $existingIngredients[$index] ?? [];
+            $candidateSource = $ingredientSources[$index] ?? '';
+            $rowOptions = $ingredientOptions;
+            if (is_string($candidateSource) && cafeCostIsPurchaseReference($candidateSource)
+                && $candidateSource !== ($existingIngredient['cost_source'] ?? null) && $ingredientDb !== null) {
+                $purchaseLookup ??= cafeCostLatestPurchases($ingredientDb, $today, $rawIngredients !== null)['lookup'];
+                if (isset($purchaseLookup[$candidateSource])) {
+                    $rowOptions[$candidateSource] = ['name' => $purchaseLookup[$candidateSource]['item_name']];
+                }
+            }
+            $costSource = cafeIngredientRecipeSource($ingredientSources, $index, $rowOptions, $existingIngredient, $ingredientName);
+            if ($costSource === 'base:' . $editCode) {
+                throw new InvalidArgumentException('Mẻ sơ chế không thể dùng chính thành phẩm của mẻ đó.');
+            }
+            if ($ingredientName === '') {
+                $ingredientName = $rowOptions[$costSource]['name'] ?? '';
+            }
             if ($ingredientName === '') {
                 continue;
             }
@@ -64,12 +102,38 @@ try {
                 throw new RuntimeException('Một dòng thành phần có nội dung quá dài.');
             }
 
-            $ingredients[] = [
+            $ingredient = [
                 'name' => $ingredientName,
                 'amount' => $amount,
                 'unit' => $unit,
                 'sort_order' => count($ingredients) + 1,
             ];
+            $manualCost = is_string($ingredientCosts[$index] ?? null) ? trim($ingredientCosts[$index]) : '';
+            if ($costSource !== '') {
+                $ingredient['cost_source'] = $costSource;
+            }
+            $purchaseUnit = materialAdminCleanSingleLine($purchaseUnits[$index] ?? '');
+            $purchaseQuantity = str_replace(',', '.', materialAdminCleanSingleLine($purchaseQuantities[$index] ?? ''));
+            if ($purchaseUnit !== '' || $purchaseQuantity !== '') {
+                $from = cafeCostUnit($purchaseUnit);
+                $to = cafeCostUnit($unit);
+                if ($from === null || $to === null || $from[0] === $to[0] || in_array($from[0], ['mass', 'volume'], true)
+                    || !preg_match('/^[0-9]{1,9}(?:\.[0-9]{1,6})?$/D', $purchaseQuantity) || (float)$purchaseQuantity <= 0) {
+                    throw new InvalidArgumentException('Quy đổi đơn vị mua cần một đơn vị đóng gói, đơn vị công thức khác với đơn vị mua và số lượng lớn hơn 0.');
+                }
+                $ingredient['purchase_conversion'] = ['purchase_unit' => $purchaseUnit, 'quantity' => $purchaseQuantity, 'recipe_unit' => $unit];
+            } elseif (!array_key_exists($index, $purchaseUnits) && !array_key_exists($index, $purchaseQuantities)
+                && ($existingIngredient['name'] ?? '') === $ingredientName && ($existingIngredient['unit'] ?? '') === $unit
+                && isset($existingIngredient['purchase_conversion'])) {
+                $ingredient['purchase_conversion'] = $existingIngredient['purchase_conversion'];
+            }
+            if ($manualCost !== '') {
+                $ingredient['batch_cost_override'] = cafeCostManualAmount($manualCost);
+            } elseif (!array_key_exists('material_ingredient_cost', $_POST) && isset($existingIngredient['batch_cost_override'])
+                && $existingIngredient['name'] === $ingredientName && $existingIngredient['amount'] === $amount && $existingIngredient['unit'] === $unit) {
+                $ingredient['batch_cost_override'] = $existingIngredient['batch_cost_override'];
+            }
+            $ingredients[] = recipeKeepIngredientCostKeys($ingredient, $existingIngredient);
         }
 
         $editorRecipe = [
@@ -79,6 +143,14 @@ try {
             'instructions' => $instructions,
             'ingredients' => $ingredients,
         ];
+        if ($yieldQuantity !== '' || $yieldUnit !== '') {
+            $editorRecipe['yield'] = ['quantity' => $yieldQuantity, 'unit' => $yieldUnit];
+            $decimal = str_replace(',', '.', $yieldQuantity);
+            if (!isset($yieldUnits[$yieldUnit]) || !preg_match('/^[0-9]{1,9}(?:\.[0-9]{1,6})?$/D', $decimal) || (float)$decimal <= 0) {
+                throw new RuntimeException('Nhập lượng thành phẩm lớn hơn 0 và chọn đơn vị.');
+            }
+            $editorRecipe['yield']['quantity'] = str_contains($decimal, '.') ? rtrim(rtrim($decimal, '0'), '.') : $decimal;
+        }
 
         if ($materialName === '') {
             throw new RuntimeException('Vui lòng nhập tên nguyên liệu.');
@@ -98,10 +170,13 @@ try {
             $source = ['sheet' => 'ADMIN', 'row' => null];
         } else {
             $existingRecipe = $recipeData['recipes'][$editCode] ?? null;
-            if (!$existingRecipe || !materialIsDrinkBaseRecipe($existingRecipe)) {
+            if (!$existingRecipe || !recipeIsCafeBase($existingRecipe)) {
                 throw new RuntimeException('Không tìm thấy nguyên liệu được phép chỉnh sửa.');
             }
             $source = $existingRecipe['source'];
+            if (!array_key_exists('yield_quantity', $_POST) && isset($existingRecipe['yield'])) {
+                $editorRecipe['yield'] = $existingRecipe['yield'];
+            }
         }
 
         $editorRecipe['source'] = $source;
@@ -119,7 +194,7 @@ try {
             ? $recipe['source']
             : [];
 
-        if (!materialIsDrinkBaseRecipe($recipe)) {
+        if (!recipeIsCafeBase($recipe)) {
             continue;
         }
 
@@ -144,7 +219,7 @@ try {
 
 if (is_array($recipeData) && !$materials) {
     foreach ($recipeData['recipes'] as $code => $recipe) {
-        if (!materialIsDrinkBaseRecipe($recipe)) {
+        if (!recipeIsCafeBase($recipe)) {
             continue;
         }
 
@@ -168,6 +243,41 @@ if (is_array($recipeData) && !$materials) {
     });
 }
 
+$materialCosts = [];
+$materialCostsLoaded = false;
+if ($isAdmin && $ingredientDb !== null && $materials) {
+    try {
+        $purchaseLookup ??= cafeCostLatestPurchases($ingredientDb, $today, $rawIngredients !== null)['lookup'];
+        $links = [];
+        $packageSizes = [];
+        try {
+            $links = cafeCostPurchaseLinks($ingredientDb);
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode() !== 1146) {
+                throw $e;
+            }
+        }
+        try {
+            $packageSizes = cafeCostPackageSizes($ingredientDb);
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode() !== 1146) {
+                throw $e;
+            }
+        }
+
+        $costContext = cafeCostContext($recipeData, $purchaseLookup, $links, $packageSizes, $rawIngredients ?? [], cafeCostReadOverrides($ingredientDb) ?? []);
+        foreach ($materials as $material) {
+            $batch = cafeCostBaseBatch((string)$material['code'], $costContext);
+            $materialCosts[$material['code']] = $batch['batch_cost'];
+        }
+        $materialCostsLoaded = true;
+    } catch (Throwable $e) {
+        error_log('Ingredient batch costs: ' . $e->getMessage());
+    }
+}
+$ingredientDb?->close();
+$missingCostLabel = $materialCostsLoaded ? 'Chưa có cost' : 'Chưa tải được';
+
 if ($isAdmin && $editorRecipe === null) {
     if ($isNewEditor) {
         $editorRecipe = [
@@ -178,7 +288,7 @@ if ($isAdmin && $editorRecipe === null) {
         $editCode = '';
     } elseif ($editCode !== '' && isset($recipeData['recipes'][$editCode])) {
         $candidate = $recipeData['recipes'][$editCode];
-        if (materialIsDrinkBaseRecipe($candidate)) {
+        if (recipeIsCafeBase($candidate)) {
             $editorRecipe = $candidate;
         }
     }
@@ -187,14 +297,24 @@ if ($isAdmin && $editorRecipe === null) {
 $editorIngredientRows = [];
 if ($editorRecipe !== null) {
     foreach (($editorRecipe['ingredients'] ?? []) as $ingredient) {
+        $source = (string)($ingredient['cost_source'] ?? '');
+        $rowOptions = $ingredientOptions;
+        if (cafeCostIsPurchaseReference($source) && isset($purchaseLookup[$source])) {
+            $purchase = $purchaseLookup[$source];
+            $rowOptions[$source] = ['name' => $purchase['item_name'], 'group' => $purchase['source_label']];
+        }
         $editorIngredientRows[] = [
             'name' => (string)($ingredient['name'] ?? ''),
             'amount' => (string)($ingredient['amount'] ?? ''),
             'unit' => (string)($ingredient['unit'] ?? ''),
+            'cost' => (string)($ingredient['batch_cost_override'] ?? ''),
+            'source' => $source,
+            'options' => $rowOptions,
+            'conversion' => $ingredient['purchase_conversion'] ?? [],
         ];
     }
     if (!$editorIngredientRows) {
-        $editorIngredientRows[] = ['name' => '', 'amount' => '', 'unit' => ''];
+        $editorIngredientRows[] = ['name' => '', 'amount' => '', 'unit' => '', 'cost' => '', 'source' => '', 'options' => $ingredientOptions, 'conversion' => []];
     }
 }
 ?>
@@ -217,11 +337,15 @@ if ($editorRecipe !== null) {
 .material-search { width:100%; max-width:360px; }
 .material-count { color:var(--s500); font-size:12px; }
 .material-table { min-width:940px; table-layout:fixed; }
+.material-table.has-cost { min-width:1020px; }
 .material-table .number-col { width:54px; text-align:center; }
 .material-table .name-col { width:210px; }
 .material-table .formula-col { width:330px; }
 .material-table .steps-col { width:auto; }
-.material-table .action-col { width:78px; text-align:center; }
+.material-table .batch-cost-col { width:122px; text-align:right; }
+.material-table .action-col { width:90px; text-align:center; }
+.material-batch-cost { font-weight:700; color:var(--s900); white-space:nowrap; }
+.material-card .material-batch-cost { margin-top:5px; }
 table.material-table > tbody > tr > td {
   vertical-align:top;
   line-height:1.55;
@@ -320,6 +444,7 @@ table.material-table .material-ingredients td:last-child,
 .material-edit-table .ingredient-col { width:390px; }
 .material-edit-table .amount-col { width:140px; }
 .material-edit-table .unit-col { width:100px; }
+.material-edit-table .cost-col { width:125px; }
 .material-edit-table .remove-col { width:46px; text-align:center; }
 .material-editor-actions {
   display:flex;
@@ -327,7 +452,35 @@ table.material-table .material-ingredients td:last-child,
   gap:8px;
   margin-top:14px;
 }
-.material-card-actions { display:flex; align-items:center; gap:7px; }
+.material-card-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:7px; }
+.material-purchase-dialog {
+  width:min(600px, calc(100% - 24px));
+  max-height:85vh;
+  margin:auto;
+  padding:16px;
+  color:var(--s900);
+  background:var(--white);
+  border:1px solid var(--s200);
+  border-radius:var(--r-lg);
+}
+.material-purchase-dialog::backdrop { background:rgba(0,0,0,.38); }
+.material-purchase-dialog [hidden] { display:none; }
+.material-purchase-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.material-purchase-bar h2, .material-purchase-bar input { flex:1; min-width:0; }
+.material-purchase-dialog form { margin-top:8px; }
+.material-purchase-results { display:grid; gap:6px; margin:10px 0; }
+.material-purchase-conversion { margin-top:6px; }
+.material-purchase-conversion summary { cursor:pointer; }
+.material-purchase-conversion .material-purchase-bar { align-items:end; }
+.material-purchase-conversion label { flex:1 1 120px; }
+.material-purchase-result {
+  display:grid;
+  gap:3px;
+  width:100%;
+  text-align:left;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
 @media (max-width:760px) {
   .material-desktop { display:none; }
   .material-mobile { display:block; }
@@ -337,6 +490,7 @@ table.material-table .material-ingredients td:last-child,
 }
 @media print {
   .material-toolbar, .material-admin-card { display:none; }
+  .material-table.has-cost { min-width:940px; }
   .material-desktop { display:block; }
   .material-mobile { display:none; }
 }
@@ -347,7 +501,7 @@ table.material-table .material-ingredients td:last-child,
 <div class="page-content">
   <div class="page-hdr">
     <div class="page-hdr-left">
-      <h1>Bảng nguyên liệu</h1>
+      <h1>Nguyên liệu sơ chế</h1>
       <p>
         Công thức nguyên liệu nền từ sheet ĐỒ UỐNG ·
         <?= $isAdmin ? 'Admin được thêm và chỉnh sửa' : 'Chỉ xem' ?>
@@ -355,6 +509,7 @@ table.material-table .material-ingredients td:last-child,
     </div>
     <div class="flex no-print">
       <?php if ($isAdmin): ?>
+      <a href="raw_ingredients.php" class="btn btn-secondary">Nguyên liệu thô</a>
       <a href="ingredients.php?new=1" class="btn btn-primary">＋ Thêm nguyên liệu</a>
       <?php endif; ?>
       <button type="button" class="btn btn-secondary" onclick="window.print()">🖨 In bảng</button>
@@ -407,30 +562,60 @@ table.material-table .material-ingredients td:last-child,
         >
       </div>
 
+      <div class="form-row" style="max-width:420px;margin-bottom:14px;">
+        <div class="form-group">
+          <label class="form-label" for="yield-quantity">Lượng thành phẩm mỗi mẻ</label>
+          <input type="text" id="yield-quantity" name="yield_quantity" class="form-input" inputmode="decimal"
+                 maxlength="16" value="<?= htmlspecialchars((string)($editorRecipe['yield']['quantity'] ?? '')) ?>" placeholder="VD: 850">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="yield-unit">Đơn vị thành phẩm</label>
+          <select id="yield-unit" name="yield_unit" class="form-select">
+            <option value="">Chọn đơn vị</option>
+            <?php foreach ($yieldUnits as $unit => $label): ?>
+            <option value="<?= $unit ?>"<?= ($editorRecipe['yield']['unit'] ?? '') === $unit ? ' selected' : '' ?>><?= $label ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      </div>
+
       <div class="flex-b" style="gap:10px;flex-wrap:wrap;margin-bottom:8px;">
         <div>
           <div class="section-title" style="margin-bottom:1px;">Thành phần · định lượng</div>
-          <div class="text-sm text-muted">Có thể để trống nếu toàn bộ nội dung nằm trong cách chuẩn bị.</div>
+          <div class="text-sm text-muted">Chọn nguồn từ danh mục để tự tính. Cost tay áp dụng cho toàn bộ lượng trên dòng đó trong một mẻ.</div>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="addMaterialIngredientRow()">＋ Thêm dòng</button>
       </div>
 
-      <div class="tbl-wrap" style="max-width:700px;">
+      <div class="tbl-wrap" style="max-width:880px;">
         <table class="material-edit-table pos-input-table" data-pos-cards>
           <thead>
             <tr>
               <th class="ingredient-col">Thành phần</th>
               <th class="amount-col">Định lượng</th>
               <th class="unit-col">Đơn vị</th>
+              <th class="cost-col">Cost tay (đ)</th>
               <th class="remove-col"></th>
             </tr>
           </thead>
           <tbody id="materialIngredientRows">
             <?php foreach ($editorIngredientRows as $row): ?>
             <tr>
-              <td><input type="text" name="material_ingredient_name[]" class="form-input" value="<?= htmlspecialchars($row['name']) ?>" placeholder="Tên thành phần"></td>
+              <td>
+                <select class="form-select" name="material_ingredient_source[]" aria-label="Nguồn thành phần"><?= cafeIngredientOptionTags($row['options'], $row['source']) ?></select>
+                <button class="btn btn-secondary btn-sm mt-4" type="button" data-material-purchase-search>Tìm khoản đã mua</button>
+                <input type="text" name="material_ingredient_name[]" class="form-input mt-4" value="<?= htmlspecialchars($row['name']) ?>" placeholder="Tên hiển thị (tùy chọn khi đã chọn nguồn)">
+                <details class="material-purchase-conversion"<?= $row['conversion'] ? ' open' : '' ?>>
+                  <summary class="text-sm">Quy đổi đơn vị mua</summary>
+                  <div class="material-purchase-bar">
+                    <label class="text-sm">Đơn vị mua<input class="form-input" name="material_purchase_unit[]" maxlength="30" placeholder="Ví dụ hộp" value="<?= htmlspecialchars($row['conversion']['purchase_unit'] ?? '') ?>"></label>
+                    <label class="text-sm">Số đơn vị công thức trong 1 đơn vị mua<input class="form-input" name="material_purchase_quantity[]" inputmode="decimal" maxlength="16" placeholder="Ví dụ 25" value="<?= htmlspecialchars($row['conversion']['quantity'] ?? '') ?>"></label>
+                  </div>
+                </details>
+              </td>
               <td><input type="text" name="material_ingredient_amount[]" class="form-input" value="<?= htmlspecialchars($row['amount']) ?>" placeholder="VD: 200"></td>
               <td><input type="text" name="material_ingredient_unit[]" class="form-input" value="<?= htmlspecialchars($row['unit']) ?>" placeholder="ml, g..."></td>
+              <td><input type="text" name="material_ingredient_cost[]" class="form-input" inputmode="numeric" value="<?= htmlspecialchars($row['cost']) ?>"></td>
               <td class="remove-col">
                 <button type="button" class="btn btn-danger btn-sm" onclick="removeMaterialIngredientRow(this)" title="Xóa dòng">×</button>
               </td>
@@ -476,7 +661,7 @@ table.material-table .material-ingredients td:last-child,
   </div>
   <?php else: ?>
   <div class="tbl-wrap material-desktop">
-    <table class="tbl material-table">
+    <table class="tbl material-table<?= $isAdmin ? ' has-cost' : '' ?>">
       <thead>
         <tr>
           <th class="number-col">STT</th>
@@ -484,6 +669,7 @@ table.material-table .material-ingredients td:last-child,
           <th class="formula-col">Thành phần · định lượng</th>
           <th class="steps-col">Cách chuẩn bị</th>
           <?php if ($isAdmin): ?>
+          <th class="batch-cost-col no-print" scope="col">Cost mỗi mẻ</th>
           <th class="action-col">Thao tác</th>
           <?php endif; ?>
         </tr>
@@ -510,6 +696,9 @@ table.material-table .material-ingredients td:last-child,
               Tạo bởi admin
               <?php endif; ?>
             </div>
+            <?php if (isset($material['yield'])): ?>
+            <div class="material-source">Mỗi mẻ thu được <?= htmlspecialchars((string)$material['yield']['quantity']) ?> <?= htmlspecialchars($material['yield']['unit']) ?></div>
+            <?php endif; ?>
           </td>
           <td>
             <?php if ($ingredients): ?>
@@ -539,8 +728,17 @@ table.material-table .material-ingredients td:last-child,
             <?php endif; ?>
           </td>
           <?php if ($isAdmin): ?>
+          <?php $batchCost = $materialCostsLoaded ? ($materialCosts[$material['code']] ?? null) : null; ?>
+          <td class="batch-cost-col no-print">
+            <?php if ($batchCost !== null): ?>
+            <span class="material-batch-cost money"><?= cafeCostMoney($batchCost) ?></span>
+            <?php else: ?>
+            <span class="badge badge-yellow"><?= $missingCostLabel ?></span>
+            <?php endif; ?>
+          </td>
           <td class="action-col">
             <a href="ingredients.php?edit=<?= urlencode($material['code']) ?>" class="btn btn-secondary btn-sm">✏️ Sửa</a>
+            <a href="cafe_cost.php?base=<?= rawurlencode($material['code']) ?>#cost-detail" class="btn btn-secondary btn-sm mt-4">Xem cost</a>
           </td>
           <?php endif; ?>
         </tr>
@@ -571,10 +769,24 @@ table.material-table .material-ingredients td:last-child,
             Tạo bởi admin
             <?php endif; ?>
           </div>
+          <?php if (isset($material['yield'])): ?>
+          <div class="material-source">Mỗi mẻ thu được <?= htmlspecialchars((string)$material['yield']['quantity']) ?> <?= htmlspecialchars($material['yield']['unit']) ?></div>
+          <?php endif; ?>
+          <?php if ($isAdmin): ?>
+          <?php $batchCost = $materialCostsLoaded ? ($materialCosts[$material['code']] ?? null) : null; ?>
+          <div class="material-batch-cost">
+            <?php if ($batchCost !== null): ?>
+            <span class="money"><?= cafeCostMoney($batchCost) ?></span> / mẻ
+            <?php else: ?>
+            <span class="badge badge-yellow"><?= $missingCostLabel ?></span>
+            <?php endif; ?>
+          </div>
+          <?php endif; ?>
         </div>
         <div class="material-card-actions">
           <?php if ($isAdmin): ?>
           <a href="ingredients.php?edit=<?= urlencode($material['code']) ?>" class="btn btn-secondary btn-sm">✏️ Sửa</a>
+          <a href="cafe_cost.php?base=<?= rawurlencode($material['code']) ?>#cost-detail" class="btn btn-secondary btn-sm">Xem cost</a>
           <?php endif; ?>
           <span class="badge badge-blue">Nguyên liệu</span>
         </div>
@@ -615,17 +827,43 @@ table.material-table .material-ingredients td:last-child,
   <?php endif; ?>
 </div>
 
-<?php if ($isAdmin): ?>
+<?php if ($isAdmin && $editorRecipe !== null): ?>
 <template id="materialIngredientRowTemplate">
   <tr>
-    <td><input type="text" name="material_ingredient_name[]" class="form-input" placeholder="Tên thành phần"></td>
+    <td>
+      <select class="form-select" name="material_ingredient_source[]" aria-label="Nguồn thành phần"><?= cafeIngredientOptionTags($ingredientOptions, '') ?></select>
+      <button class="btn btn-secondary btn-sm mt-4" type="button" data-material-purchase-search>Tìm khoản đã mua</button>
+      <input type="text" name="material_ingredient_name[]" class="form-input mt-4" placeholder="Tên hiển thị (tùy chọn khi đã chọn nguồn)">
+      <details class="material-purchase-conversion">
+        <summary class="text-sm">Quy đổi đơn vị mua</summary>
+        <div class="material-purchase-bar">
+          <label class="text-sm">Đơn vị mua<input class="form-input" name="material_purchase_unit[]" maxlength="30" placeholder="Ví dụ hộp"></label>
+          <label class="text-sm">Số đơn vị công thức trong 1 đơn vị mua<input class="form-input" name="material_purchase_quantity[]" inputmode="decimal" maxlength="16" placeholder="Ví dụ 25"></label>
+        </div>
+      </details>
+    </td>
     <td><input type="text" name="material_ingredient_amount[]" class="form-input" placeholder="VD: 200"></td>
     <td><input type="text" name="material_ingredient_unit[]" class="form-input" placeholder="ml, g..."></td>
+    <td><input type="text" name="material_ingredient_cost[]" class="form-input" inputmode="numeric"></td>
     <td class="remove-col">
       <button type="button" class="btn btn-danger btn-sm" onclick="removeMaterialIngredientRow(this)" title="Xóa dòng">×</button>
     </td>
   </tr>
 </template>
+<dialog class="material-purchase-dialog" id="materialPurchaseDialog" aria-labelledby="materialPurchaseTitle">
+  <div class="material-purchase-bar">
+    <h2 id="materialPurchaseTitle" class="section-title">Tìm khoản đã mua</h2>
+    <button class="btn btn-secondary btn-sm" type="button" id="materialPurchaseClose">Đóng</button>
+  </div>
+  <p class="text-muted text-sm">Giá tính cost cập nhật theo khoản mua mới nhất của nguồn đã chọn.</p>
+  <form id="materialPurchaseForm" class="material-purchase-bar" role="search">
+    <input class="form-input" type="search" id="materialPurchaseQuery" aria-label="Tên nguyên liệu hoặc nội dung mua" placeholder="Gõ tên có dấu hoặc không dấu" maxlength="150" required>
+    <button class="btn btn-primary" type="submit">Tìm</button>
+  </form>
+  <p id="materialPurchaseStatus" class="text-muted text-sm mt-8" role="status"></p>
+  <div class="material-purchase-results" id="materialPurchaseResults"></div>
+  <button class="btn btn-secondary btn-sm" id="materialPurchaseMore" type="button" hidden>Xem thêm</button>
+</dialog>
 <?php endif; ?>
 
 <script>
@@ -641,7 +879,7 @@ function removeMaterialIngredientRow(button) {
   const rows = document.getElementById('materialIngredientRows');
   if (!rows) return;
   if (rows.children.length === 1) {
-    rows.querySelectorAll('input').forEach(input => input.value = '');
+    rows.querySelectorAll('input, select').forEach(input => input.value = '');
     return;
   }
   button.closest('tr').remove();
@@ -659,6 +897,96 @@ function filterMaterials() {
   });
 
   document.getElementById('materialCount').textContent = visibleDesktop + ' công thức';
+}
+
+const purchaseDialog = document.getElementById('materialPurchaseDialog');
+if (purchaseDialog) {
+  const queryInput = document.getElementById('materialPurchaseQuery');
+  const results = document.getElementById('materialPurchaseResults');
+  const status = document.getElementById('materialPurchaseStatus');
+  const more = document.getElementById('materialPurchaseMore');
+  let targetRow;
+  let request;
+  let query = '';
+  let nextPage = 1;
+
+  function pickPurchase(purchase) {
+    const select = targetRow.querySelector('select[name="material_ingredient_source[]"]');
+    const nameInput = targetRow.querySelector('input[name="material_ingredient_name[]"]');
+    let option = Array.from(select.options).find(item => item.value === purchase.reference);
+    if (!option) {
+      option = new Option(purchase.name + ' · ' + purchase.source, purchase.reference);
+      select.add(option);
+    }
+    select.value = option.value;
+    if (nameInput.value.trim() === '') nameInput.value = purchase.name;
+    purchaseDialog.close();
+  }
+
+  async function loadPurchasePage() {
+    request?.abort();
+    const activeRequest = new AbortController();
+    request = activeRequest;
+    const page = nextPage;
+    more.hidden = true;
+    status.textContent = 'Đang tìm khoản mua…';
+    try {
+      const params = new URLSearchParams({q: query, page: String(page)});
+      const response = await fetch('ingredient_purchase_search.php?' + params, {signal: activeRequest.signal});
+      if (!response.ok) throw new Error('Purchase history request failed');
+      const data = await response.json();
+      if (request !== activeRequest || activeRequest.signal.aborted) return;
+      for (const purchase of data.rows) {
+        const button = document.createElement('button');
+        button.className = 'btn btn-secondary material-purchase-result';
+        button.type = 'button';
+        const title = document.createElement('strong');
+        title.textContent = purchase.title;
+        const details = document.createElement('small');
+        details.textContent = [purchase.source, purchase.date, purchase.quantity, purchase.amount].filter(Boolean).join(' · ');
+        button.append(title, details);
+        button.addEventListener('click', () => pickPurchase(purchase));
+        results.appendChild(button);
+      }
+      nextPage = page + 1;
+      more.hidden = !data.has_next;
+      status.textContent = results.children.length ? results.children.length + ' khoản mua' : 'Không tìm thấy khoản mua phù hợp.';
+    } catch (error) {
+      if (request !== activeRequest || activeRequest.signal.aborted) return;
+      status.textContent = 'Chưa tải được lịch sử mua. Vui lòng thử lại.';
+      more.hidden = page === 1;
+    }
+  }
+
+  function searchPurchases() {
+    request?.abort();
+    query = queryInput.value.trim();
+    nextPage = 1;
+    results.replaceChildren();
+    more.hidden = true;
+    if (query) {
+      loadPurchasePage();
+    } else {
+      status.textContent = 'Nhập tên nguyên liệu hoặc nội dung mua.';
+    }
+  }
+
+  document.getElementById('materialIngredientRows').addEventListener('click', event => {
+    const button = event.target.closest('[data-material-purchase-search]');
+    if (!button) return;
+    targetRow = button.closest('tr');
+    queryInput.value = targetRow.querySelector('input[name="material_ingredient_name[]"]').value.slice(0, 150);
+    purchaseDialog.showModal();
+    queryInput.focus();
+    searchPurchases();
+  });
+  document.getElementById('materialPurchaseForm').addEventListener('submit', event => {
+    event.preventDefault();
+    searchPurchases();
+  });
+  document.getElementById('materialPurchaseClose').addEventListener('click', () => purchaseDialog.close());
+  purchaseDialog.addEventListener('close', () => request?.abort());
+  more.addEventListener('click', loadPurchasePage);
 }
 </script>
 </body>

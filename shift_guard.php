@@ -35,6 +35,16 @@ function shiftIsClosed(mysqli $conn, string $date): bool
     return $stmt->get_result()->num_rows > 0;
 }
 
+function shiftOpeningCash(mysqli $conn, string $date): ?float
+{
+    $previousDate = date('Y-m-d', strtotime($date . ' -1 day'));
+    $stmt = $conn->prepare("SELECT closing_cash FROM cashbook_history WHERE report_date = ? LIMIT 1");
+    $stmt->bind_param('s', $previousDate);
+    $stmt->execute();
+    $previous = $stmt->get_result()->fetch_assoc();
+    return $previous ? (float)$previous['closing_cash'] : null;
+}
+
 function shiftEnsureReopenStorage(mysqli $conn): void
 {
     static $ready = false;
@@ -188,22 +198,7 @@ function closeShiftSnapshot(mysqli $conn, string $date): bool
             return false;
         }
 
-        $stmt = $conn->prepare("SELECT amount FROM cash_opening WHERE opening_date = ? LIMIT 1");
-        $stmt->bind_param('s', $date);
-        $stmt->execute();
-        $openingRow = $stmt->get_result()->fetch_assoc();
-
-        if ($openingRow) {
-            $openingCash = (float)$openingRow['amount'];
-        } else {
-            $yesterday = date('Y-m-d', strtotime($date . ' -1 day'));
-            $stmt = $conn->prepare("SELECT closing_cash FROM cashbook_history WHERE report_date = ? LIMIT 1");
-            $stmt->bind_param('s', $yesterday);
-            $stmt->execute();
-            $previous = $stmt->get_result()->fetch_assoc();
-            $openingCash = (float)($previous['closing_cash'] ?? 0);
-        }
-
+        $openingCash = shiftOpeningCash($conn, $date) ?? 0.0;
         $nextDate = date('Y-m-d', strtotime($date . ' +1 day'));
         $stmt = $conn->prepare(
             "SELECT

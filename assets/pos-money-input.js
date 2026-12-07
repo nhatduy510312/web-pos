@@ -2,7 +2,10 @@
   const grouped = /^(?:[0-9]+|[0-9]{1,3}([.,])[0-9]{3}(?:\1[0-9]{3})*)$/;
   const removeSeparators = value => value.replace(/[.,]/g, '');
 
-  document.querySelectorAll('input[data-money-input]').forEach(input => {
+  const initialized = new WeakSet();
+  function initialize(input) {
+    if (initialized.has(input)) return;
+    initialized.add(input);
     const maxDigits = Number(input.dataset.moneyMaxDigits || 0);
     const positive = input.hasAttribute('data-money-positive');
     let composing = false;
@@ -57,5 +60,9 @@
       if (!composing) validate(true);
     });
     validate(document.activeElement !== input);
-  });
+  }
+
+  const initializeWithin = root => root.querySelectorAll('input[data-money-input]').forEach(initialize);
+  initializeWithin(document);
+  document.addEventListener('pos-money-init', event => initializeWithin(event.detail));
 })();

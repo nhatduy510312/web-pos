@@ -12,16 +12,12 @@
             "name": "ĐEN",
             "type": "drink",
             "category": "CÀ PHÊ",
-            "instructions": "Nóng chỉ có pha máy\nỦ ly bằng nước nóng",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 3
-            },
+            "instructions": "Nóng chỉ có pha máy\r\nỦ ly bằng nước nóng",
             "ingredients": [
                 {
                     "name": "Cafe",
-                    "amount": "36",
-                    "unit": "ml",
+                    "amount": "18",
+                    "unit": "gr",
                     "sort_order": 1
                 },
                 {
@@ -30,31 +26,45 @@
                     "unit": "ml",
                     "sort_order": 2
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 3
+            },
+            "updated_at": "2026-12-06T16:52:33+07:00"
         },
         "nau": {
             "name": "NÂU",
             "type": "drink",
             "category": "CÀ PHÊ",
-            "instructions": "Nóng chỉ có pha máy\nỦ ly bằng nước nóng",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 6
-            },
+            "instructions": "Nóng chỉ có pha máy\r\nỦ ly bằng nước nóng",
             "ingredients": [
                 {
+                    "amount": "18",
+                    "unit": "gr",
                     "name": "Cafe",
-                    "amount": "36",
-                    "unit": "ml",
-                    "sort_order": 1
+                    "sort_order": 1,
+                    "cost_source_key": "858a5f8923e26018f57e0332db89d1f1906ed5a7bba142ba3a8ccedb20941fe1",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "18",
+                        "unit": "ml"
+                    }
                 },
                 {
                     "name": "Sữa đặc",
                     "amount": "15",
                     "unit": "gr",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_source_key": "73f01e6550fd94f88ae31f8a5be6619060a0a4c83348f5700f65e383f81f0e91",
+                    "cost_line_instance": 1
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 6
+            },
+            "updated_at": "2026-12-07T16:33:50+07:00"
         },
         "bac-xiu": {
             "name": "BẠC XỈU",
@@ -96,11 +106,7 @@
             "name": "BA CHỈ",
             "type": "drink",
             "category": "CÀ PHÊ",
-            "instructions": "- Lấy 1 ly đánh kem- cho vào 30ml rich cao, 10ml nc đường, 30ml cafe phin- đánh bông lên\n- sau đó cho vào ly thủy tinh 20gr sữa đặc --> đá --> 20ml ca phê phin- ống hút + muỗng + kem cafe vừa đánh ở trên",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 14
-            },
+            "instructions": "- Lấy 1 ly đánh kem- cho vào 30ml rich cao, 10ml nc đường, 30ml cafe phin- đánh bông lên\r\n- sau đó cho vào ly thủy tinh 20gr sữa đặc --> đá --> 20ml ca phê phin- ống hút + muỗng + kem cafe vừa đánh ở trên",
             "ingredients": [
                 {
                     "name": "Hạt cafe  ủ phin",
@@ -123,40 +129,56 @@
                 {
                     "name": "SIRUP ĐƯỜNG",
                     "amount": "10",
-                    "unit": "",
+                    "unit": "ml",
                     "sort_order": 4
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 14
+            },
+            "updated_at": "2026-12-06T19:13:03+07:00"
         },
         "cafe-cot-dua": {
             "name": "CAFE CỐT DỪA",
             "type": "drink",
             "category": "CÀ PHÊ",
             "instructions": "Dùng ly cafe lùn lớn- cho vào ly 30ml cốt dừa+ 20ml sữa đặc, khuấy đều lên, cắm ống hút đã cắt ngắn + muỗng vào ly, cho đá vào - đong 36ml cafe phin",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 18
-            },
             "ingredients": [
                 {
                     "name": "Cafe máy",
-                    "amount": "36",
-                    "unit": "ml",
-                    "sort_order": 1
+                    "amount": "18",
+                    "unit": "gr",
+                    "sort_order": 1,
+                    "cost_source_key": "7d16c9e31d0b6a04a2f08d91ba2d59e5b55dd771eeca38735be89dbcc51bdf52",
+                    "cost_line_instance": 1
                 },
                 {
-                    "name": "Cốt dừa",
                     "amount": "30",
-                    "unit": "ml",
-                    "sort_order": 2
+                    "unit": "gr",
+                    "name": "Cốt dừa",
+                    "sort_order": 2,
+                    "cost_source_key": "013ab63bb9ec40248e77b750caf5cd2ead616d3c5e43435c229761146398e20b",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "30",
+                        "unit": "ml"
+                    }
                 },
                 {
                     "name": "Sữa đặc",
                     "amount": "20",
                     "unit": "gr",
-                    "sort_order": 3
+                    "sort_order": 3,
+                    "cost_source_key": "586831d4c99c4a274d552d69867e74802eb03ea2baa46ffb90ba06001fad6e30",
+                    "cost_line_instance": 1
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 18
+            },
+            "updated_at": "2026-12-07T16:32:33+07:00"
         },
         "cafe-muoi": {
             "name": "CAFE MUỐI",
@@ -199,18 +221,19 @@
             "type": "drink",
             "category": "CÀ PHÊ",
             "instructions": "Cho vào ly sứ nhỏ có quai màu trắng",
+            "ingredients": [
+                {
+                    "name": "Pha máy",
+                    "amount": "18",
+                    "unit": "gr",
+                    "sort_order": 1
+                }
+            ],
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 25
             },
-            "ingredients": [
-                {
-                    "name": "Pha máy",
-                    "amount": "36",
-                    "unit": "gr",
-                    "sort_order": 1
-                }
-            ]
+            "updated_at": "2026-12-06T18:44:22+07:00"
         },
         "espresso-cam": {
             "name": "ESPRESSO CAM",
@@ -223,32 +246,37 @@
             },
             "ingredients": [
                 {
-                    "name": "Cafe phin",
                     "amount": "20",
-                    "unit": "gr",
-                    "sort_order": 1
+                    "unit": "ml",
+                    "name": "Cafe phin",
+                    "sort_order": 1,
+                    "cost_source_key": "f41575044758b04c44e840794e6a579f254d913b5887b08c41717ea8ad0fc29b",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "20",
+                        "unit": "gr"
+                    }
                 },
                 {
                     "name": "Nước cam",
                     "amount": "150",
                     "unit": "ml",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_source_key": "a9e398741edf4a6bd5b5a5077aedb876506ef0c6010342d45aa77355524bf1ff",
+                    "cost_line_instance": 1
                 }
-            ]
+            ],
+            "updated_at": "2026-12-07T16:33:05+07:00"
         },
         "americano": {
             "name": "AMERICANO",
             "type": "drink",
             "category": "CÀ PHÊ",
-            "instructions": "- Cafe pha máy\n- Dùng ly thủy tinh sọc lớn --> đá full ly --> 150ml nước lọc nóng/lạnh --> đổ cafe lên trên",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 28
-            },
+            "instructions": "- Cafe pha máy\r\n- Dùng ly thủy tinh sọc lớn --> đá full ly --> 150ml nước lọc nóng/lạnh --> đổ cafe lên trên",
             "ingredients": [
                 {
                     "name": "Pha máy",
-                    "amount": "36",
+                    "amount": "18",
                     "unit": "gr",
                     "sort_order": 1
                 },
@@ -258,7 +286,12 @@
                     "unit": "ml",
                     "sort_order": 2
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 28
+            },
+            "updated_at": "2026-12-06T16:52:12+07:00"
         },
         "coldbrew-truyen-thong": {
             "name": "COLDBREW TRUYỀN THỐNG",
@@ -337,10 +370,6 @@
             "type": "drink",
             "category": "CÀ PHÊ",
             "instructions": "",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 38
-            },
             "ingredients": [
                 {
                     "name": "Coldbrew",
@@ -363,10 +392,15 @@
                 {
                     "name": "Nước đường",
                     "amount": "10",
-                    "unit": "gr",
+                    "unit": "ml",
                     "sort_order": 4
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 38
+            },
+            "updated_at": "2026-12-06T19:22:54+07:00"
         },
         "cafe-caramel": {
             "name": "CAFE CARAMEL",
@@ -382,66 +416,76 @@
                     "name": "Syrup caramel",
                     "amount": "10",
                     "unit": "ml",
-                    "sort_order": 1
+                    "sort_order": 1,
+                    "cost_source_key": "27e04fddb02eb4169506d976ce27eee5b1007202c1c503558446e7af2fe4a56a",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Sốt caramel",
                     "amount": "10",
                     "unit": "g",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_source_key": "cc24fc08ee700e8e6ee28d73d82702c57654f41520a0dcf1a4df6b35724a91b5",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Cà phê phin",
                     "amount": "36",
                     "unit": "ml",
-                    "sort_order": 3
+                    "sort_order": 3,
+                    "cost_source_key": "48487cdc1f41cab399130e631c5561bbe481700108ddb52d3104af5d0db00172",
+                    "cost_line_instance": 1
                 },
                 {
-                    "name": "Rich lùn",
                     "amount": "20",
-                    "unit": "ml",
-                    "sort_order": 4
+                    "unit": "gr",
+                    "name": "Rich lùn",
+                    "sort_order": 4,
+                    "cost_source_key": "745b29b0358cc1b44ae1db801e47a8d3aff860e9a7200b19b408ee41ccebd189",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "20",
+                        "unit": "ml"
+                    }
                 }
-            ]
+            ],
+            "updated_at": "2026-12-07T16:31:40+07:00"
         },
         "cafe-latte": {
             "name": "CAFE LATTE",
             "type": "drink",
             "category": "CÀ PHÊ",
             "instructions": "Nóng: Cho cafe vào ly sứ trắng, nấu sữa cho lên trên",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 46
-            },
             "ingredients": [
                 {
                     "name": "Cafe phin",
                     "amount": "25",
-                    "unit": "gr",
+                    "unit": "ml",
                     "sort_order": 1
                 },
                 {
                     "name": "Sữa tươi",
-                    "amount": "Đá: 120, Nóng 120",
+                    "amount": "Nóng: 120 · Đá: 120",
                     "unit": "ml",
                     "sort_order": 2
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 46
+            },
+            "updated_at": "2026-12-06T19:18:25+07:00"
         },
         "cafe-mocha": {
             "name": "CAFE MOCHA",
             "type": "drink",
             "category": "CÀ PHÊ",
-            "instructions": "Tầng đầu: 1, 2, 3, 6 khuấy tan đều, cho đá\nTầng trên: đánh bằng máy nhỏ tan đều 4, 5 cho vào ly",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 48
-            },
+            "instructions": "Tầng đầu: 1, 2, 3, 6 khuấy tan đều, cho đá\r\nTầng trên: đánh bằng máy nhỏ tan đều 4, 5 cho vào ly",
             "ingredients": [
                 {
                     "name": "1. sữa tươi",
                     "amount": "80",
-                    "unit": "gr",
+                    "unit": "ml",
                     "sort_order": 1
                 },
                 {
@@ -471,20 +515,21 @@
                 {
                     "name": "6. nước đường",
                     "amount": "15",
-                    "unit": "gr",
+                    "unit": "ml",
                     "sort_order": 6
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 48
+            },
+            "updated_at": "2026-12-06T19:19:27+07:00"
         },
         "matcha-sua-dua": {
             "name": "MATCHA SỮA DỪA",
             "type": "drink",
             "category": "MATCHA",
-            "instructions": "Tầng dưới: sữa tươi + sữa đặc + nước đường + cốt dừa -> khuấy đều, cho đá\n\nTầng trên: dùng chổi chasen đánh 2g matcha + 40ml nước sôi 70 - 80 độ",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 55
-            },
+            "instructions": "Tầng dưới: sữa tươi + sữa đặc + nước đường + cốt dừa -> khuấy đều, cho đá\r\n\r\nTầng trên: dùng chổi chasen đánh 2g matcha + 40ml nước sôi 70 - 80 độ",
             "ingredients": [
                 {
                     "name": "Cốt dừa",
@@ -501,7 +546,7 @@
                 {
                     "name": "Nước đường",
                     "amount": "15",
-                    "unit": "gr",
+                    "unit": "ml",
                     "sort_order": 3
                 },
                 {
@@ -516,7 +561,12 @@
                     "unit": "gr",
                     "sort_order": 5
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 55
+            },
+            "updated_at": "2026-12-07T15:50:36+07:00"
         },
         "matcha-latte": {
             "name": "MATCHA LATTE",
@@ -563,39 +613,59 @@
                 {
                     "name": "Đường",
                     "amount": "15",
-                    "unit": "gr",
-                    "sort_order": 1
+                    "unit": "ml",
+                    "sort_order": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "15",
+                        "unit": "gr"
+                    },
+                    "cost_line_instance": 1,
+                    "cost_source_key": "4a9aea3502b7258199756e529b57193cb95a8ededaf278e2e04d00ee1617eb53"
                 },
                 {
                     "name": "Sữa đặc",
                     "amount": "10",
                     "unit": "gr",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_line_instance": 1,
+                    "cost_source_key": "7a2221903804230ade60b49918c93ad4937bccdf1905bbec6b5d4b38426f774e"
                 },
                 {
                     "name": "Sữa tươi",
                     "amount": "80",
-                    "unit": "gr",
-                    "sort_order": 3
+                    "unit": "ml",
+                    "sort_order": 3,
+                    "cost_measure_before_edit": {
+                        "amount": "80",
+                        "unit": "gr"
+                    },
+                    "cost_line_instance": 1,
+                    "cost_source_key": "25e7153fbb97e60d40c4182c8ef54c3d25a80fb8198e4212f6843c4d3b1fa8fd"
                 },
                 {
-                    "name": "Lớp kem",
+                    "name": "Rich cao",
                     "amount": "10",
-                    "unit": "rich cao",
+                    "unit": "gr",
                     "sort_order": 4
                 },
                 {
                     "name": "Rich lùn",
                     "amount": "20",
-                    "unit": "Rich lùn",
-                    "sort_order": 5
+                    "unit": "gr",
+                    "sort_order": 5,
+                    "cost_measure_before_edit": {
+                        "amount": "20",
+                        "unit": "Rich lùn"
+                    },
+                    "cost_line_instance": 1,
+                    "cost_source_key": "f7e51bea5958cab16031eb26ab2371b94e4b4d7cdd1e052a1effc28f52f71e6b"
                 }
             ],
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 65
             },
-            "updated_at": "2026-11-24T13:03:48+07:00"
+            "updated_at": "2026-12-07T16:46:32+07:00"
         },
         "kombucha-nhan": {
             "name": "KOMBUCHA NHÃN",
@@ -656,48 +726,87 @@
             },
             "ingredients": [
                 {
-                    "name": "Bột cacao",
                     "amount": "Nóng: 5 · Đá: 5",
-                    "unit": "",
-                    "sort_order": 1
+                    "unit": "gr",
+                    "name": "Bột cacao",
+                    "sort_order": 1,
+                    "cost_source_key": "01dda62692c7c7a0b4409f971023773972046ee858bf0745d91bc21d5ef2aee4",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 5 · Đá: 5",
+                        "unit": ""
+                    }
                 },
                 {
-                    "name": "Sốt choco",
                     "amount": "Nóng: 5 · Đá: 5",
-                    "unit": "",
-                    "sort_order": 2
+                    "unit": "gr",
+                    "name": "Sốt choco",
+                    "sort_order": 2,
+                    "cost_source_key": "14bd461e662c44ad89ee21439d9ebff4217fa8503a864f7ce9381447d6130826",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 5 · Đá: 5",
+                        "unit": ""
+                    }
                 },
                 {
                     "name": "Nước sôi",
                     "amount": "Nóng: 40 · Đá: 40",
                     "unit": "",
-                    "sort_order": 3
+                    "sort_order": 3,
+                    "cost_source_key": "8724a06b7c465ac75cea76475f991b78b1a0da002de51fff8f528594809d7bd2",
+                    "cost_line_instance": 1
                 },
                 {
+                    "amount": "Nóng: 10 · Đá: 10",
+                    "unit": "g",
                     "name": "Rich lùn",
-                    "amount": "Nóng: 10 · Đá: 10",
-                    "unit": "",
-                    "sort_order": 4
+                    "sort_order": 4,
+                    "cost_source_key": "2c49a1180cc076d0fdb07ef22c9cc1ee79ac2c016aa35d2a78e4dc0a0c369633",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 10 · Đá: 10",
+                        "unit": ""
+                    }
                 },
                 {
+                    "amount": "Nóng: 10 · Đá: 10",
+                    "unit": "gr",
                     "name": "Sữa đặc",
-                    "amount": "Nóng: 10 · Đá: 10",
-                    "unit": "",
-                    "sort_order": 5
+                    "sort_order": 5,
+                    "cost_source_key": "98b1ff946cb0a68063682e61cf9caea54eb2fbf62e86cb144194a9c1fddefd2e",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 10 · Đá: 10",
+                        "unit": ""
+                    }
                 },
                 {
-                    "name": "Sữa tươi",
                     "amount": "Nóng: 120 · Đá: 80",
-                    "unit": "",
-                    "sort_order": 6
+                    "unit": "ml",
+                    "name": "Sữa tươi",
+                    "sort_order": 6,
+                    "cost_source_key": "e606cab1cd39be8da10fe15a3cf61fae1a71375d2f0477acbc81c0b2da5caffd",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 120 · Đá: 80",
+                        "unit": ""
+                    }
                 },
                 {
-                    "name": "Nước đường",
                     "amount": "Đá: 10",
-                    "unit": "",
-                    "sort_order": 7
+                    "unit": "ml",
+                    "name": "Nước đường",
+                    "sort_order": 7,
+                    "cost_source_key": "0c82b98319f88b9e34bd07b971fc0a79ca19460586e78ca02ffb8be49b2a4ba0",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Đá: 10",
+                        "unit": ""
+                    }
                 }
-            ]
+            ],
+            "updated_at": "2026-12-07T16:38:05+07:00"
         },
         "choco-muoi": {
             "name": "CHOCO MUỐI",
@@ -710,54 +819,95 @@
             },
             "ingredients": [
                 {
-                    "name": "Bột cacao",
                     "amount": "Nóng: 5 · Đá: 5",
-                    "unit": "",
-                    "sort_order": 1
+                    "unit": "g",
+                    "name": "Bột cacao",
+                    "sort_order": 1,
+                    "cost_source_key": "087a0d51a75cf48076d669cbe237403ef04c62d30267eb722756504a7f9dbefe",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 5 · Đá: 5",
+                        "unit": ""
+                    }
                 },
                 {
-                    "name": "Sốt choco",
                     "amount": "Nóng: 5 · Đá: 7",
-                    "unit": "",
-                    "sort_order": 2
+                    "unit": "gr",
+                    "name": "Sốt choco",
+                    "sort_order": 2,
+                    "cost_source_key": "95f39e7d4651e80c2f355ebdcddde1cb34a3e48ca7f0dcda0b3c760a8d42a8d4",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 5 · Đá: 7",
+                        "unit": ""
+                    }
                 },
                 {
                     "name": "Nước sôi",
                     "amount": "Nóng: 40 · Đá: 40",
                     "unit": "",
-                    "sort_order": 3
+                    "sort_order": 3,
+                    "cost_source_key": "6de9b44ffaf90288706d927aece54e74a6b957cafd4e170dbf5d3e68c7f392b9",
+                    "cost_line_instance": 1
                 },
                 {
-                    "name": "Sữa tươi",
                     "amount": "Nóng: 120 · Đá: 60",
-                    "unit": "",
-                    "sort_order": 4
+                    "unit": "ml",
+                    "name": "Sữa tươi",
+                    "sort_order": 4,
+                    "cost_source_key": "6cd5641eb7a643920d18ca37e6296199a1ffd62c34f1f3c4a5cc093ebd035016",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 120 · Đá: 60",
+                        "unit": ""
+                    }
                 },
                 {
-                    "name": "Rich lùn",
                     "amount": "Nóng: 10 · Đá: 30",
-                    "unit": "",
-                    "sort_order": 5
+                    "unit": "g",
+                    "name": "Rich lùn",
+                    "sort_order": 5,
+                    "cost_source_key": "4b228386bbb89ecf18bf8df6df9f5a139fa6152a24647daed7771ce31a34093f",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 10 · Đá: 30",
+                        "unit": ""
+                    }
                 },
                 {
                     "name": "Muối",
                     "amount": "Nóng: 1 hạt · Đá: 2 hạt",
                     "unit": "",
-                    "sort_order": 6
+                    "sort_order": 6,
+                    "cost_source_key": "fdc76d8c7d741033701aff12505e93044d71144ec635b0a5730854b6dbd14534",
+                    "cost_line_instance": 1
                 },
                 {
-                    "name": "Nước đường",
                     "amount": "Đá: 15",
-                    "unit": "",
-                    "sort_order": 7
+                    "unit": "ml",
+                    "name": "Nước đường",
+                    "sort_order": 7,
+                    "cost_source_key": "cd4159bfae5ca9484b2e9e6c24ce5551d4643025d5134ec3b197ccda591ed17b",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Đá: 15",
+                        "unit": ""
+                    }
                 },
                 {
-                    "name": "Sữa đặc",
                     "amount": "Nóng: 10 · Đá: 10",
-                    "unit": "",
-                    "sort_order": 8
+                    "unit": "g",
+                    "name": "Sữa đặc",
+                    "sort_order": 8,
+                    "cost_source_key": "fb2b14998c8822636b759e29b4da20d6f07458a2a009f01fa3783bcbacb30e04",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "Nóng: 10 · Đá: 10",
+                        "unit": ""
+                    }
                 }
-            ]
+            ],
+            "updated_at": "2026-12-07T16:42:18+07:00"
         },
         "choco-sua-dua": {
             "name": "CHOCO SỮA DỪA",
@@ -770,48 +920,71 @@
             },
             "ingredients": [
                 {
-                    "name": "Sữa tươi",
                     "amount": "60",
-                    "unit": "gr",
-                    "sort_order": 1
+                    "unit": "ml",
+                    "name": "Sữa tươi",
+                    "sort_order": 1,
+                    "cost_source_key": "6650e84f9b9afa2cb5a8b14bb77bee1619674bfc51854e411d6fb19c79bef5be",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "60",
+                        "unit": "gr"
+                    }
                 },
                 {
                     "name": "Sữa dừa",
                     "amount": "30",
                     "unit": "gr",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_source_key": "d2d6c7cb4a7400dd19a5ae652939718d3bede5ac1463af8230324a300993b1fe",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Sữa đặc",
                     "amount": "10",
                     "unit": "gr",
-                    "sort_order": 3
+                    "sort_order": 3,
+                    "cost_source_key": "0ef322df0e75ef1d410276ea6cae424c5a2cc4b8c4a31ba48eee3dac6bb51682",
+                    "cost_line_instance": 1
                 },
                 {
-                    "name": "Đường",
                     "amount": "15",
-                    "unit": "gr",
-                    "sort_order": 4
+                    "unit": "ml",
+                    "name": "Đường",
+                    "sort_order": 4,
+                    "cost_source_key": "80b019dc400d1996244bd0f0c0fd664fd0ebd71c1f0a7265ce694608480b8ad4",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "15",
+                        "unit": "gr"
+                    }
                 },
                 {
                     "name": "Sốt choco",
                     "amount": "5",
                     "unit": "gr",
-                    "sort_order": 5
+                    "sort_order": 5,
+                    "cost_source_key": "0f98ede8862f70b2a71a3071b8ff79f9714b721f2db9e0894972452cd432bb6d",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Bột cacao",
                     "amount": "5g",
                     "unit": "gr",
-                    "sort_order": 6
+                    "sort_order": 6,
+                    "cost_source_key": "f5922fcdbb19f7f827bbb20aa50b97521f272c11e6ad47ca2d329487aba74840",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Nước sôi",
                     "amount": "40",
                     "unit": "ml",
-                    "sort_order": 7
+                    "sort_order": 7,
+                    "cost_source_key": "4d303aba46acc2f01b54b8cd4ffbf52d05cf161eabe8d82af8427b16091156de",
+                    "cost_line_instance": 1
                 }
-            ]
+            ],
+            "updated_at": "2026-12-07T16:43:51+07:00"
         },
         "nuoc-cam": {
             "name": "NƯỚC CAM",
@@ -944,41 +1117,67 @@
             "instructions": "Cho hỗn hợp nước vào trước + đá, sau đó quả ở trên cùng",
             "ingredients": [
                 {
-                    "name": "Trà lài olong",
                     "amount": "100",
-                    "unit": "gr",
-                    "sort_order": 1
+                    "unit": "ml",
+                    "name": "Trà lài olong",
+                    "sort_order": 1,
+                    "cost_source_key": "16619ff68fa235ef6384090269532d19e4fdbcc0e5318ab488fe5047714f4c21",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "100",
+                        "unit": "gr"
+                    }
                 },
                 {
                     "name": "Cốt chanh",
                     "amount": "10",
                     "unit": "gr",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_source_key": "c97371da15bfa5871a0f29b55cd408522d74312c989b4a628e6765ecc7b3cafd",
+                    "cost_line_instance": 1
                 },
                 {
-                    "name": "Đường",
                     "amount": "20",
-                    "unit": "gr",
-                    "sort_order": 3
+                    "unit": "ml",
+                    "name": "Đường",
+                    "sort_order": 3,
+                    "cost_source_key": "321eb0e795772fd9480d0dd2202495238e5f5df3950224cfe0718921abf0434c",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "20",
+                        "unit": "gr"
+                    }
                 },
                 {
-                    "name": "Nước quả ngâm",
                     "amount": "60",
-                    "unit": "gr",
-                    "sort_order": 4
+                    "unit": "ml",
+                    "name": "Nước quả ngâm",
+                    "sort_order": 4,
+                    "cost_source_key": "495737091e0707e0deceb9c4959f2616a50297278e14023b95995823d17f4284",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "60",
+                        "unit": "gr"
+                    }
                 },
                 {
-                    "name": "Quả",
                     "amount": "50",
-                    "unit": "gr",
-                    "sort_order": 5
+                    "unit": "ml",
+                    "name": "Quả",
+                    "sort_order": 5,
+                    "cost_source_key": "a950f27ba5f66fd47d38e84517381e095bbd9c1533bf8cc68aa475493c2db6c2",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "50",
+                        "unit": "gr"
+                    }
                 }
             ],
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 113
             },
-            "updated_at": "2026-11-29T11:08:39+07:00"
+            "updated_at": "2026-12-07T17:06:40+07:00"
         },
         "tra-dao-quan-cam": {
             "name": "TRÀ ĐÀO QUẬN CAM",
@@ -994,75 +1193,119 @@
                     "name": "Trà đào",
                     "amount": "100",
                     "unit": "ml",
-                    "sort_order": 1
+                    "sort_order": 1,
+                    "cost_source_key": "66cf50c0506312fba55331cfafab326391bdc33bfc7e1f52f8198678dbac4f72",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Cam tươi",
                     "amount": "50",
                     "unit": "ml",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_source_key": "cbc110265dd77670e7f9a0d41abdcacc98b6c8602eeb1cfa4839e233201cff0a",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Syrup đào",
                     "amount": "10",
                     "unit": "ml",
-                    "sort_order": 3
+                    "sort_order": 3,
+                    "cost_source_key": "d3dea1839a6635f605a91823fee5edcbaba18f90f2ea469965a56d79c73c805f",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Mứt đào",
                     "amount": "20",
                     "unit": "gr",
-                    "sort_order": 4
+                    "sort_order": 4,
+                    "cost_source_key": "f8ab4a21d730c36b3bd8e01d1757bc2edcc98b1161b7c833b59764136d8fd2af",
+                    "cost_line_instance": 1
                 },
                 {
+                    "amount": "0.5",
+                    "unit": "gói",
                     "name": "Bột đào",
-                    "amount": "6",
-                    "unit": "gr",
-                    "sort_order": 5
+                    "sort_order": 5,
+                    "cost_source_key": "cae11a40c13ddfda543fbcccf8c5fa0511b7b1a1b652c1f176f5d9b37040e92a",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "6",
+                        "unit": "gr"
+                    }
                 },
                 {
                     "name": "Chanh + muối",
                     "amount": "Một xíu",
                     "unit": "",
-                    "sort_order": 6
+                    "sort_order": 6,
+                    "cost_source_key": "b557eab1220a5f970586f5fb7c126f0f06e4d7fc0612f17ca35fdf4634483820",
+                    "cost_line_instance": 1
                 }
-            ]
+            ],
+            "updated_at": "2026-12-07T17:10:03+07:00"
         },
         "tra-olong-kem-trung": {
             "name": "TRÀ OLONG KEM TRỨNG",
             "type": "drink",
             "category": "TRÀ",
-            "instructions": "Đánh kem trứng: cho vào ca inox 10ml rich cao, 20ml rich lùn, 7gr bột kem trứng - đánh bông bằng máy đánh trứng xám\n\nTrà + Caramel khuấy đều\nCho đá + kem trứng lên trên cùng",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 124
-            },
+            "instructions": "Đánh kem trứng: cho vào ca inox 10ml rich cao, 20ml rich lùn, 7gr bột kem trứng - đánh bông bằng máy đánh trứng xám\r\n\r\nTrà + Caramel khuấy đều\r\nCho đá + kem trứng lên trên cùng",
             "ingredients": [
                 {
                     "name": "Trà Olong",
                     "amount": "150",
                     "unit": "ml",
-                    "sort_order": 1
+                    "sort_order": 1,
+                    "cost_line_instance": 1,
+                    "cost_source_key": "a1ec01f28e48dbf64475e547202fae2a77b7401c0ab806ae5252543af11fd80d"
                 },
                 {
                     "name": "Caramel",
                     "amount": "20",
-                    "unit": "gr",
-                    "sort_order": 2
+                    "unit": "ml",
+                    "sort_order": 2,
+                    "cost_measure_before_edit": {
+                        "amount": "20",
+                        "unit": "gr"
+                    },
+                    "cost_line_instance": 1,
+                    "cost_source_key": "f054a24f90b834937059d42e805d93d30b12207d9011fdf79b8937855cfd3494"
                 },
                 {
                     "name": "Đường",
                     "amount": "10",
-                    "unit": "gr",
-                    "sort_order": 3
+                    "unit": "ml",
+                    "sort_order": 3,
+                    "cost_measure_before_edit": {
+                        "amount": "10",
+                        "unit": "gr"
+                    },
+                    "cost_line_instance": 1,
+                    "cost_source_key": "e8609ddedd6c3cb99099aaa65a59e7443f89eb2c6310f5faca9ba18be35a0d0f"
                 },
                 {
-                    "name": "Kem trứng",
-                    "amount": "10 rich cao + 20 rich lùn + 7gr bột kem trứng",
-                    "unit": "",
+                    "name": "Bột kem trứng",
+                    "amount": "7",
+                    "unit": "g",
                     "sort_order": 4
+                },
+                {
+                    "name": "Rich cao",
+                    "amount": "10",
+                    "unit": "g",
+                    "sort_order": 5
+                },
+                {
+                    "name": "Rich lùn",
+                    "amount": "20",
+                    "unit": "g",
+                    "sort_order": 6
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 124
+            },
+            "updated_at": "2026-12-07T16:55:04+07:00"
         },
         "sua-chua-hat-khong-da": {
             "name": "SỮA CHUA HẠT (KHÔNG ĐÁ)",
@@ -1141,96 +1384,161 @@
             "type": "base",
             "category": "NGUYÊN LIỆU",
             "instructions": "250gr đường vàng + 200 ml nước sôi, khuấy đều tan đường, đợi nước sôi --> tắt bếp",
+            "ingredients": [
+                {
+                    "name": "Đường vàng",
+                    "amount": "250",
+                    "unit": "gr",
+                    "sort_order": 1,
+                    "cost_source": "raw:2"
+                }
+            ],
+            "yield": {
+                "quantity": "357",
+                "unit": "ml"
+            },
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 138
             },
-            "ingredients": []
+            "updated_at": "2026-12-06T11:59:37+01:00"
         },
         "syrup-sa": {
             "name": "SYRUP SẢ",
             "type": "base",
             "category": "NGUYÊN LIỆU",
             "instructions": "100g sả rửa sạch, đập dập, cắt 3cm bỏ vào túi lọc trắng + nấu cùng 500gr nước ở mức nhiệt 200 trong 15p, đậy nắp. Vớt túi lọc ra, cho 200gr đường vào nồi,  khuấy tan",
+            "ingredients": [
+                {
+                    "name": "Sả",
+                    "amount": "500",
+                    "unit": "gr",
+                    "sort_order": 1,
+                    "batch_cost_override": "10000"
+                }
+            ],
+            "yield": {
+                "quantity": "400",
+                "unit": "ml"
+            },
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 139
             },
-            "ingredients": []
+            "updated_at": "2026-12-06T11:45:32+01:00"
         },
         "u-cafe-coldbrew": {
             "name": "Ủ CAFE COLDBREW",
             "type": "base",
             "category": "NGUYÊN LIỆU",
-            "instructions": "1. 90g đá bỏ đáy bình \n2. 90g cafe xay ở mức lớn trên máy với 1 gói trà dâu vào lõi lọc --> pour 90ml nước sôi ở nhiệt độ 88-92 vào lõi cafe. Ủ trong 2 phút\n3. Đổ nước lọc nguội đến dưới tay cầm phía trên\n4. Để trong tủ lạnh 18-24 tiếng",
+            "instructions": "1. 90g đá bỏ đáy bình \r\n2. 90g cafe xay ở mức lớn trên máy với 1 gói trà dâu vào lõi lọc --> pour 90ml nước sôi ở nhiệt độ 88-92 vào lõi cafe. Ủ trong 2 phút\r\n3. Đổ nước lọc nguội đến dưới tay cầm phía trên\r\n4. Để trong tủ lạnh 18-24 tiếng",
+            "ingredients": [
+                {
+                    "name": "Hạt cà phê",
+                    "amount": "90",
+                    "unit": "gr",
+                    "sort_order": 1,
+                    "cost_source": "raw:5"
+                }
+            ],
+            "yield": {
+                "quantity": "1",
+                "unit": "l"
+            },
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 140
             },
-            "ingredients": []
+            "updated_at": "2026-12-06T11:46:34+01:00"
         },
         "cot-oi-chanh-day": {
             "name": "CỐT ỔI CHANH DÂY",
             "type": "base",
             "category": "NGUYÊN LIỆU",
-            "instructions": "- 500gr ổi hồng + 700gr chanh dây trái\n- Ổi rửa sạch, bỏ hạt, cắt hạt lựu, cân lại toàn bộ định lượng của ổi và chanh dây--> cho vào hủ thủy tinh --> cho đường vàng bằng 1/3 khối lượng quả, để ngoài cho tan hết đường rồi bỏ vào tủ mát",
+            "instructions": "- 500gr ổi hồng + 700gr chanh dây trái\r\n- Ổi rửa sạch, bỏ hạt, cắt hạt lựu, cân lại toàn bộ định lượng của ổi và chanh dây--> cho vào hủ thủy tinh --> cho đường vàng bằng 1/3 khối lượng quả, để ngoài cho tan hết đường rồi bỏ vào tủ mát",
+            "ingredients": [
+                {
+                    "name": "Chanh dây",
+                    "amount": "1",
+                    "unit": "kg",
+                    "sort_order": 1,
+                    "batch_cost_override": "30000"
+                },
+                {
+                    "name": "Ổi",
+                    "amount": "4",
+                    "unit": "trái",
+                    "sort_order": 2,
+                    "batch_cost_override": "20000"
+                }
+            ],
+            "yield": {
+                "quantity": "1",
+                "unit": "l"
+            },
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 141
             },
-            "ingredients": []
+            "updated_at": "2026-12-06T11:55:53+01:00"
         },
         "tra-sua-olong-rang": {
             "name": "TRÀ SỮA OLONG RANG",
             "type": "base",
             "category": "NGUYÊN LIỆU",
-            "instructions": "Cho trà vào nồi -> TRÁNG TRÀ, bỏ nước tráng trà -> đậy nắp ủ trà 5 phút\n700ml nước sôi bắt lên bếp đun 2 phút, ủ 25 phút\ntrong khi đợi trà, chuẩn bi 1 ca bột sữa, sữa đặc, đường đen+ rich lùn \nsau khi ủ, lọc trà cho nc trà vào ca bột đã chuẩn bị, khuấy đều tan hoàn toàn HỖN HỢP rồi cho vào thùng đựng đá để ủ lạnh",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 142
-            },
+            "instructions": "Cho trà vào nồi -> TRÁNG TRÀ, bỏ nước tráng trà -> đậy nắp ủ trà 5 phút\r\n700ml nước sôi bắt lên bếp đun 2 phút, ủ 25 phút\r\ntrong khi đợi trà, chuẩn bi 1 ca bột sữa, sữa đặc, đường đen+ rich lùn \r\nsau khi ủ, lọc trà cho nc trà vào ca bột đã chuẩn bị, khuấy đều tan hoàn toàn HỖN HỢP rồi cho vào thùng đựng đá để ủ lạnh",
             "ingredients": [
                 {
                     "name": "Trà olong rang",
                     "amount": "40",
                     "unit": "gr",
-                    "sort_order": 1
+                    "sort_order": 1,
+                    "cost_source": "purchase:90b3ba1b48f3726a9c151173e9d104cbb5af64696505458a5d50bb4d80fcf198"
                 },
                 {
                     "name": "Bột sữa",
                     "amount": "50",
                     "unit": "gr",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_source": "raw:13"
                 },
                 {
                     "name": "Sữa đặc",
                     "amount": "50",
                     "unit": "gr",
-                    "sort_order": 3
+                    "sort_order": 3,
+                    "cost_source": "raw:6"
                 },
                 {
                     "name": "Đường đen",
                     "amount": "70",
                     "unit": "gr",
-                    "sort_order": 4
+                    "sort_order": 4,
+                    "cost_source": "purchase:fdd9a61dc87d304af5b575586af0cc2a67e356a49f16034162a231489c82ad5e"
                 },
                 {
                     "name": "Rich lùn",
                     "amount": "50",
                     "unit": "gr",
-                    "sort_order": 5
+                    "sort_order": 5,
+                    "cost_source": "raw:10"
                 }
-            ]
+            ],
+            "yield": {
+                "quantity": "1",
+                "unit": "l"
+            },
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 142
+            },
+            "updated_at": "2026-12-06T12:29:49+01:00"
         },
         "cafe-u-phin": {
             "name": "CAFE Ủ PHIN",
             "type": "base",
             "category": "NGUYÊN LIỆU",
-            "instructions": "1. Xay cafe, nấu nước sôi, đổ vào chén đáy sâu 80gr\n2. Ủ cafe bằng 100gr nước sôi 88-92 độ, 3 phút\n3. Đổ 320gr nước sôi",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 147
-            },
+            "instructions": "1. Xay cafe, nấu nước sôi, đổ vào chén đáy sâu 80gr\r\n2. Ủ cafe bằng 100gr nước sôi 88-92 độ, 3 phút\r\n3. Đổ 320gr nước sôi",
             "ingredients": [
                 {
                     "name": "Cafe",
@@ -1238,82 +1546,129 @@
                     "unit": "gr",
                     "sort_order": 1
                 }
-            ]
+            ],
+            "yield": {
+                "quantity": "200",
+                "unit": "ml"
+            },
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 147
+            },
+            "updated_at": "2026-12-06T13:11:36+01:00"
         },
         "cot-tra-olong-cozy": {
             "name": "CỐT TRÀ OLONG COZY",
             "type": "base",
             "category": "NGUYÊN LIỆU",
-            "instructions": "",
+            "instructions": "2 gói trà vào ca inox+ 550ml nước sôi",
+            "ingredients": [
+                {
+                    "name": "Trà olong Cozy",
+                    "amount": "2",
+                    "unit": "gói",
+                    "sort_order": 1,
+                    "cost_source": "purchase:4de6dcd6435049edacf054b3b9ce4fd2645c04c8a59436e436d1ec838e76c1ac",
+                    "purchase_conversion": {
+                        "purchase_unit": "hộp",
+                        "quantity": "25",
+                        "recipe_unit": "gói"
+                    }
+                }
+            ],
+            "yield": {
+                "quantity": "550",
+                "unit": "ml"
+            },
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 148
             },
-            "ingredients": [
-                {
-                    "name": "2 gói trà vào ca inox+ 550ml nước sôi",
-                    "amount": "",
-                    "unit": "",
-                    "sort_order": 1
-                }
-            ]
+            "updated_at": "2026-12-06T12:17:43+01:00"
         },
         "cot-tra-dao": {
             "name": "CỐT TRÀ ĐÀO",
             "type": "base",
             "category": "NGUYÊN LIỆU",
-            "instructions": "",
+            "instructions": "4 gói trà vào ấm trà thủy tinh + 1 lít nước sôi",
+            "ingredients": [
+                {
+                    "name": "Trà đào Cozy",
+                    "amount": "4",
+                    "unit": "gói",
+                    "sort_order": 1,
+                    "cost_source": "purchase:f4f28dd1a7e0f1f026e496b7f0f6bbcb0251e58d782ddc0abfec0b54730279a7",
+                    "purchase_conversion": {
+                        "purchase_unit": "hộp",
+                        "quantity": "25",
+                        "recipe_unit": "gói"
+                    }
+                }
+            ],
+            "yield": {
+                "quantity": "1",
+                "unit": "l"
+            },
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 149
             },
-            "ingredients": [
-                {
-                    "name": "4 gói trà vào ấm trà thủy tinh + 1 lít nước sôi",
-                    "amount": "",
-                    "unit": "",
-                    "sort_order": 1
-                }
-            ]
+            "updated_at": "2026-12-07T09:57:13+01:00"
         },
         "cot-hong-tra": {
             "name": "CỐT HỒNG TRÀ",
             "type": "base",
             "category": "NGUYÊN LIỆU",
-            "instructions": "",
+            "instructions": "4 gói trà vào ấm trà thủy tinh + 1 lít nước sôi",
+            "ingredients": [
+                {
+                    "name": "Hồng trà Cozy",
+                    "amount": "4",
+                    "unit": "gói",
+                    "sort_order": 1,
+                    "cost_source": "purchase:c319000296ce2e70f840afbf9ae2af7bc9dee4830f1afdc1224ccacd024bb859",
+                    "purchase_conversion": {
+                        "purchase_unit": "hộp",
+                        "quantity": "25",
+                        "recipe_unit": "gói"
+                    }
+                }
+            ],
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 150
             },
-            "ingredients": [
-                {
-                    "name": "4 gói trà vào ấm trà thủy tinh + 1 lít nước sôi",
-                    "amount": "",
-                    "unit": "",
-                    "sort_order": 1
-                }
-            ]
+            "updated_at": "2026-12-06T12:18:21+01:00"
         },
         "mut-dao": {
             "name": "MỨT ĐÀO",
             "type": "base",
             "category": "NGUYÊN LIỆU",
             "instructions": "Một hộp đào cắt hạt lựu --> bỏ vào nồi cùng nước đường ngâm đào + 200gr đường vàng, nấu lửa nhỏ khuấy đều cho đến khi cô đặc lại",
+            "ingredients": [
+                {
+                    "name": "Đào lon",
+                    "amount": "500",
+                    "unit": "gr",
+                    "sort_order": 1,
+                    "cost_source": "purchase:58c6b0bbd4d554cbd5daafcbc54e8b07ede9af987c29ffb0db8ddd94acc2c7a7"
+                }
+            ],
+            "yield": {
+                "quantity": "500",
+                "unit": "g"
+            },
             "source": {
                 "sheet": "ĐỒ UỐNG",
                 "row": 151
             },
-            "ingredients": []
+            "updated_at": "2026-12-06T12:20:43+01:00"
         },
         "vien-chien": {
             "name": "VIÊN CHIÊN",
             "type": "food",
             "category": "MÓN ĂN",
-            "instructions": "1. Bật lò chiên lên 200 độ\n2. Cho toàn bộ nguyên liệu vào dầu đã sôi \n3. Phục vụ đĩa gốm dài nhỏ có lót giấy nến, để lên khay ăn kèm tương ớt, majo, nĩa",
-            "source": {
-                "sheet": "MÓN ĂN",
-                "row": 4
-            },
+            "instructions": "1. Bật lò chiên lên 200 độ\r\n2. Cho toàn bộ nguyên liệu vào dầu đã sôi \r\n3. Phục vụ đĩa gốm dài nhỏ có lót giấy nến, để lên khay ăn kèm tương ớt, majo, nĩa",
             "ingredients": [
                 {
                     "name": "Cá viên",
@@ -1340,46 +1695,29 @@
                     "sort_order": 4
                 },
                 {
-                    "name": "viên thả lẩu thập cẩm kitcool",
-                    "amount": "2 viên",
-                    "unit": "",
+                    "name": "Tương ớt",
+                    "amount": "10",
+                    "unit": "gr",
                     "sort_order": 5
                 },
                 {
-                    "name": "dưa leo (1 quả)",
-                    "amount": "1 trái",
-                    "unit": "",
-                    "sort_order": 6
-                },
-                {
-                    "name": "Đậu bắp (3-4 quả)",
-                    "amount": "3-4 trái",
-                    "unit": "",
-                    "sort_order": 7
-                },
-                {
-                    "name": "Tương ớt",
-                    "amount": "1/2 chén",
-                    "unit": "",
-                    "sort_order": 8
-                },
-                {
                     "name": "Mayonnaise",
-                    "amount": "1/2 chén",
-                    "unit": "",
-                    "sort_order": 9
+                    "amount": "10",
+                    "unit": "gr",
+                    "sort_order": 6
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "MÓN ĂN",
+                "row": 4
+            },
+            "updated_at": "2026-12-06T18:32:42+07:00"
         },
         "mi-tom": {
             "name": "MÌ TÔM",
             "type": "food",
             "category": "MÓN ĂN",
-            "instructions": "1. Nấu nước sôi \n2. Chiên trứng\n3. Cho mì và gói gia vị vào tô \n4. Chuẩn bị 1 chén củ cải ngâm\n5. Luộc cải thìa\n6. Đổ nước sôi vào tô mì, cho trứng, rau, rau nêm, ...rắc hành phi lên trên cùng",
-            "source": {
-                "sheet": "MÓN ĂN",
-                "row": 14
-            },
+            "instructions": "1. Nấu nước sôi \r\n2. Chiên trứng\r\n3. Cho mì và gói gia vị vào tô \r\n4. Luộc cải thìa\r\n6. Đổ nước sôi vào tô mì, cho trứng, rau, tiêu, ...rắc hành phi lên trên cùng",
             "ingredients": [
                 {
                     "name": "Mì tôm",
@@ -1389,8 +1727,8 @@
                 },
                 {
                     "name": "Cải thìa",
-                    "amount": "3-4 lá",
-                    "unit": "",
+                    "amount": "10",
+                    "unit": "gr",
                     "sort_order": 2
                 },
                 {
@@ -1398,30 +1736,19 @@
                     "amount": "1 quả",
                     "unit": "",
                     "sort_order": 3
-                },
-                {
-                    "name": "Rau nêm",
-                    "amount": "trang trí",
-                    "unit": "",
-                    "sort_order": 4
-                },
-                {
-                    "name": "Củ cải ngâm",
-                    "amount": "1 chén nhỏ",
-                    "unit": "",
-                    "sort_order": 5
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "MÓN ĂN",
+                "row": 14
+            },
+            "updated_at": "2026-12-06T18:57:51+07:00"
         },
         "khoai-tay-chien": {
             "name": "KHOAI TÂY CHIÊN",
             "type": "food",
             "category": "MÓN ĂN",
-            "instructions": "1. Bật lò chiên lên 200 độ\n2. Cân 200gr khoai tây, cho vào nồi chiên đến khi vàng mặt khoai\n3. Phục vụ đĩa gốm dài nhỏ có lót giáy và giấy nến, để lên khay ăn kèm tương ớt, majo, nĩa",
-            "source": {
-                "sheet": "MÓN ĂN",
-                "row": 19
-            },
+            "instructions": "1. Bật lò chiên lên 200 độ\r\n2. Cân 200gr khoai tây, cho vào nồi chiên đến khi vàng mặt khoai\r\n3. Phục vụ đĩa gốm dài nhỏ có lót giáy và giấy nến, để lên khay ăn kèm tương ớt, majo, nĩa",
             "ingredients": [
                 {
                     "name": "Khoai tây",
@@ -1431,17 +1758,22 @@
                 },
                 {
                     "name": "Tương ớt",
-                    "amount": "1/2 chén",
-                    "unit": "",
+                    "amount": "10",
+                    "unit": "gr",
                     "sort_order": 2
                 },
                 {
                     "name": "Mayonnaise",
-                    "amount": "1/2 chén",
-                    "unit": "",
+                    "amount": "10",
+                    "unit": "gr",
                     "sort_order": 3
                 }
-            ]
+            ],
+            "source": {
+                "sheet": "MÓN ĂN",
+                "row": 19
+            },
+            "updated_at": "2026-12-06T18:50:42+07:00"
         },
         "sandwich-trung": {
             "name": "SANDWICH TRỨNG",
@@ -2500,5 +2832,5 @@
             "variant": ""
         }
     ],
-    "updated_at": "2026-11-29T11:08:39+07:00"
+    "updated_at": "2026-12-07T17:10:03+07:00"
 }

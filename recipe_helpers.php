@@ -1,5 +1,11 @@
 <?php
 
+function recipeIsCafeBase($recipe): bool
+{
+    return is_array($recipe) && ($recipe['type'] ?? '') === 'base'
+        && in_array($recipe['source']['sheet'] ?? '', ['ĐỒ UỐNG', 'ADMIN'], true);
+}
+
 function recipeDataPath()
 {
     $customPath = getenv('POS_RECIPE_FILE');
@@ -32,6 +38,11 @@ function recipeReadDataFile()
         fclose($handle);
     }
 
+    return recipeDecodeDataFile($json ?: '');
+}
+
+function recipeDecodeDataFile(string $json): array
+{
     $data = json_decode($json, true);
     if (
         !is_array($data)
@@ -47,32 +58,10 @@ function recipeReadDataFile()
 }
 
 /**
- * Ghi đè JSON có khóa độc quyền và sao lưu bản cũ trước khi lưu.
+ * Ghi đè JSON hoặc cập nhật dữ liệu hiện tại bằng Closure trong cùng khóa độc quyền.
  */
 function recipeWriteDataFile($data)
 {
-    if (
-        !is_array($data)
-        || !isset($data['recipes'])
-        || !is_array($data['recipes'])
-        || !isset($data['product_map'])
-        || !is_array($data['product_map'])
-    ) {
-        throw new InvalidArgumentException('Dữ liệu công thức không hợp lệ.');
-    }
-
-    $json = json_encode(
-        $data,
-        JSON_UNESCAPED_UNICODE
-        | JSON_UNESCAPED_SLASHES
-        | JSON_PRETTY_PRINT
-        | JSON_INVALID_UTF8_SUBSTITUTE
-    );
-    if ($json === false) {
-        throw new RuntimeException('Không thể chuyển dữ liệu công thức thành JSON.');
-    }
-    $json .= PHP_EOL;
-
     $path = recipeDataPath();
     $handle = @fopen($path, 'c+b');
     if (!$handle) {
@@ -86,6 +75,18 @@ function recipeWriteDataFile($data)
 
         rewind($handle);
         $previousJson = stream_get_contents($handle);
+        if ($data instanceof Closure) {
+            $data = $data(recipeDecodeDataFile($previousJson ?: ''));
+        }
+        if (!is_array($data) || !is_array($data['recipes'] ?? null) || !is_array($data['product_map'] ?? null)) {
+            throw new InvalidArgumentException('Dữ liệu công thức không hợp lệ.');
+        }
+        $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($json === false) {
+            throw new RuntimeException('Không thể chuyển dữ liệu công thức thành JSON.');
+        }
+        $json .= PHP_EOL;
+
         if ($previousJson !== false && $previousJson !== '') {
             $backupPath = $path . '.bak';
             if (file_put_contents($backupPath, $previousJson, LOCK_EX) === false) {
@@ -191,6 +192,21 @@ function recipeBuildAmountValue($commonAmount, $hotAmount, $icedAmount)
     }
 
     return implode(' · ', $parts);
+}
+
+function recipeKeepIngredientCostKeys(array $ingredient, array $previous): array
+{
+    foreach (['name', 'amount', 'unit', 'cost_source'] as $field) {
+        if (($ingredient[$field] ?? '') !== ($previous[$field] ?? '')) {
+            return $ingredient;
+        }
+    }
+    foreach (['cost_measure_before_edit', 'cost_line_instance', 'cost_source_key'] as $field) {
+        if (isset($previous[$field])) {
+            $ingredient[$field] = $previous[$field];
+        }
+    }
+    return $ingredient;
 }
 
 /**

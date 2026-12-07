@@ -6,7 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireRole('admin');
 }
 requireCsrfForFormPost();
-require_once __DIR__ . '/recipe_helpers.php';
+require_once __DIR__ . '/cafe_ingredient_catalog.php';
 
 $isAdmin = ($_SESSION['role'] ?? '') === 'admin';
 
@@ -27,9 +27,13 @@ function recipeAdminPostedArray($key)
 
 $error = '';
 $saved = $isAdmin && isset($_GET['saved']);
+$ingredientOptions = [];
 
 try {
     $recipeData = recipeReadDataFile();
+    if ($isAdmin) {
+        $ingredientOptions = cafeIngredientOptions(cafeRawIngredients($conn) ?? [], $recipeData['recipes']);
+    }
     $recipePath = recipeDataPath();
     if ($isAdmin && !is_writable($recipePath)) {
         $error = 'Máy chủ chưa cấp quyền ghi cho file công thức. Vui lòng kiểm tra quyền trước khi sửa.';
@@ -139,11 +143,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
         $hotAmounts = recipeAdminPostedArray('amount_hot');
         $icedAmounts = recipeAdminPostedArray('amount_iced');
         $units = recipeAdminPostedArray('ingredient_unit');
+        $sources = recipeAdminPostedArray('ingredient_source');
+        $existingIngredients = $recipeData['recipes'][$recipeCode]['ingredients'] ?? [];
         $ingredients = [];
 
         $rowCount = min(count($names), 100);
         for ($index = 0; $index < $rowCount; $index++) {
             $ingredientName = recipeAdminCleanSingleLine($names[$index] ?? '');
+            $costSource = '';
+            try {
+                $costSource = cafeIngredientRecipeSource($sources, $index, $ingredientOptions, $existingIngredients[$index] ?? [], $ingredientName);
+            } catch (InvalidArgumentException $e) {
+                $error = $e->getMessage();
+            }
+            if ($ingredientName === '') {
+                $ingredientName = $ingredientOptions[$costSource]['name'] ?? '';
+            }
             if ($ingredientName === '') {
                 continue;
             }
@@ -155,12 +170,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
 
             $amount = recipeBuildAmountValue($commonAmount, $hotAmount, $icedAmount);
 
-            $ingredients[] = [
+            $ingredient = [
                 'name' => $ingredientName,
                 'amount' => $amount,
                 'unit' => $unit,
                 'sort_order' => count($ingredients) + 1,
             ];
+            if ($costSource !== '') {
+                $ingredient['cost_source'] = $costSource;
+            }
+            $ingredients[] = recipeKeepIngredientCostKeys($ingredient, $existingIngredients[$index] ?? []);
         }
 
         $postedRecipe = [
@@ -278,10 +297,11 @@ foreach (($selectedRecipe['ingredients'] ?? []) as $ingredient) {
         'hot' => $splitAmount['hot'] ?? '',
         'iced' => $splitAmount['iced'] ?? '',
         'unit' => (string)($ingredient['unit'] ?? ''),
+        'source' => (string)($ingredient['cost_source'] ?? ''),
     ];
 }
 if (!$ingredientRows) {
-    $ingredientRows[] = ['name' => '', 'common' => '', 'hot' => '', 'iced' => '', 'unit' => ''];
+    $ingredientRows[] = ['name' => '', 'common' => '', 'hot' => '', 'iced' => '', 'unit' => '', 'source' => ''];
 }
 
 $mappedProductCount = 0;
@@ -675,7 +695,10 @@ foreach ($products as $product) {
             <tbody id="ingredientRows">
               <?php foreach ($ingredientRows as $row): ?>
               <tr>
-                <td><input type="text" name="ingredient_name[]" class="form-input" value="<?= htmlspecialchars($row['name']) ?>" placeholder="Tên nguyên liệu"></td>
+                <td>
+                  <select name="ingredient_source[]" class="form-select" aria-label="Nguồn nguyên liệu"><?= cafeIngredientOptionTags($ingredientOptions, $row['source']) ?></select>
+                  <input type="text" name="ingredient_name[]" class="form-input mt-4" value="<?= htmlspecialchars($row['name']) ?>" placeholder="Tên hiển thị">
+                </td>
                 <td><input type="text" name="amount_common[]" class="form-input" value="<?= htmlspecialchars($row['common']) ?>" placeholder="VD: 25"></td>
                 <td><input type="text" name="amount_hot[]" class="form-input" value="<?= htmlspecialchars($row['hot']) ?>" placeholder="VD: 120"></td>
                 <td><input type="text" name="amount_iced[]" class="form-input" value="<?= htmlspecialchars($row['iced']) ?>" placeholder="VD: 80"></td>
@@ -757,7 +780,10 @@ foreach ($products as $product) {
 <?php if ($isAdmin): ?>
 <template id="ingredientRowTemplate">
   <tr>
-    <td><input type="text" name="ingredient_name[]" class="form-input" placeholder="Tên nguyên liệu"></td>
+    <td>
+      <select name="ingredient_source[]" class="form-select" aria-label="Nguồn nguyên liệu"><?= cafeIngredientOptionTags($ingredientOptions, '') ?></select>
+      <input type="text" name="ingredient_name[]" class="form-input mt-4" placeholder="Tên hiển thị">
+    </td>
     <td><input type="text" name="amount_common[]" class="form-input" placeholder="VD: 25"></td>
     <td><input type="text" name="amount_hot[]" class="form-input" placeholder="VD: 120"></td>
     <td><input type="text" name="amount_iced[]" class="form-input" placeholder="VD: 80"></td>
@@ -781,7 +807,7 @@ function addIngredientRow() {
 function removeIngredientRow(button) {
   const rows = document.getElementById('ingredientRows');
   if (rows.children.length === 1) {
-    rows.querySelectorAll('input').forEach(input => input.value = '');
+    rows.querySelectorAll('input, select').forEach(input => input.value = '');
     return;
   }
   button.closest('tr').remove();

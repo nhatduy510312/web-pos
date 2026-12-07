@@ -4,6 +4,9 @@ include 'config.php';
 requireRole(['admin', 'staff', 'user']);
 requireCsrfForFormPost();
 require_once __DIR__ . '/revenue_split_helpers.php';
+require_once __DIR__ . '/cafe_ingredient_catalog.php';
+
+$rawIngredients = cafeRawIngredients($conn);
 
 $today = $_GET['date'] ?? date('Y-m-d');
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $today)) $today = date('Y-m-d');
@@ -16,16 +19,11 @@ function cbQuery($conn, $sql, $types, ...$params) {
     return $stmt->get_result();
 }
 
-$closed = shiftIsClosed($conn, $today);
+$closedShift = cbQuery($conn, "SELECT opening_cash FROM cashbook_history WHERE report_date=? LIMIT 1", 's', $today)->fetch_assoc();
+$closed = $closedShift !== null;
 $reopened = !$closed && shiftIsReopened($conn, $today);
 
 /* ── POST handlers ── */
-if (isset($_POST['close_day']) && !$closed) {
-    $stmt = $conn->prepare("INSERT INTO cashbook_history(report_date,opening_cash,cash_revenue,transfer_revenue,expenses,deposits,closing_cash) VALUES(?,0,0,0,0,0,0) ON DUPLICATE KEY UPDATE report_date=report_date");
-    $stmt->bind_param("s", $today);
-    $stmt->execute();
-}
-
 if (isset($_POST['delete_expense']) && !$closed) {
     $id = (int)$_POST['delete_expense'];
     $stmt = $conn->prepare("DELETE FROM cash_expenses WHERE id=?");
@@ -44,7 +42,7 @@ if (isset($_POST['delete_deposit']) && !$closed) {
 
 $amount = null;
 $amountError = '';
-if (!$closed && (isset($_POST['save_opening']) || isset($_POST['add_expense']) || isset($_POST['add_deposit']))) {
+if (!$closed && (isset($_POST['add_expense']) || isset($_POST['add_deposit']))) {
     $rawAmount = is_string($_POST['amount'] ?? null) ? trim($_POST['amount']) : '';
     if (preg_match('/^(?:[0-9]+|[0-9]{1,3}([.,])[0-9]{3}(?:\1[0-9]{3})*)$/D', $rawAmount)) {
         $amount = (float)str_replace(['.', ','], '', $rawAmount);
@@ -53,17 +51,27 @@ if (!$closed && (isset($_POST['save_opening']) || isset($_POST['add_expense']) |
     }
 }
 
-if (isset($_POST['save_opening']) && $amount !== null) {
-    $stmt = $conn->prepare("INSERT INTO cash_opening(opening_date,amount) VALUES(?,?) ON DUPLICATE KEY UPDATE amount=?");
-    $stmt->bind_param("sdd", $today, $amount, $amount);
-    $stmt->execute();
-}
-
 if (isset($_POST['add_expense']) && $amount !== null) {
-    $note   = trim($_POST['note']);
-    $stmt = $conn->prepare("INSERT INTO cash_expenses(expense_date,amount,note) VALUES(?,?,?)");
-    $stmt->bind_param("sds", $today, $amount, $note);
-    $stmt->execute();
+    try {
+        $ingredient = cafeRawIngredientSelection($_POST, $rawIngredients);
+        $note = is_string($_POST['note'] ?? null) ? trim($_POST['note']) : '';
+        if ($ingredient) {
+            if ($amount <= 0) {
+                throw new InvalidArgumentException('Số tiền mua nguyên liệu phải lớn hơn 0.');
+            }
+            $note = $note === '' ? $ingredient['name'] : $note;
+            $stmt = $conn->prepare(
+                'INSERT INTO cash_expenses(expense_date,amount,note,raw_ingredient_id,ingredient_quantity,ingredient_unit) VALUES(?,?,?,?,?,?)'
+            );
+            $stmt->bind_param('sdsiss', $today, $amount, $note, $ingredient['id'], $ingredient['quantity'], $ingredient['unit']);
+        } else {
+            $stmt = $conn->prepare('INSERT INTO cash_expenses(expense_date,amount,note) VALUES(?,?,?)');
+            $stmt->bind_param('sds', $today, $amount, $note);
+        }
+        $stmt->execute();
+    } catch (InvalidArgumentException $exception) {
+        $amountError = $exception->getMessage();
+    }
 }
 
 if (isset($_POST['add_deposit']) && $amount !== null) {
@@ -96,16 +104,14 @@ if (isset($_POST['reopen_day'])) {
     header("Location: cashbook.php?date=$today"); exit;
 }
 
-/* ── Fetch data ── */
-$openingRow = cbQuery($conn, "SELECT amount FROM cash_opening WHERE opening_date=?", "s", $today)->fetch_assoc();
-$openingCash = 0;
-if ($openingRow) {
-    $openingCash = (float)$openingRow['amount'];
-} else {
-    $yesterday = date('Y-m-d', strtotime($today . ' -1 day'));
-    $last = cbQuery($conn, "SELECT closing_cash FROM cashbook_history WHERE report_date=? LIMIT 1", "s", $yesterday)->fetch_assoc();
-    $openingCash = (float)($last['closing_cash'] ?? 0);
+if (isset($_POST['close_day']) && !$closed) {
+    closeShiftSnapshot($conn, $today);
+    header("Location: cashbook.php?date=$today"); exit;
 }
+
+/* ── Fetch data ── */
+$recordedOpeningCash = $closed ? (float)$closedShift['opening_cash'] : shiftOpeningCash($conn, $today);
+$openingCash = $recordedOpeningCash ?? 0.0;
 
 $nextDay = date('Y-m-d', strtotime($today . ' +1 day'));
 $cashRevenue = (float)(cbQuery(
@@ -177,15 +183,6 @@ $bakeryTransfer = (float)($bakerySummary['bank'] ?? 0);
 $cafeRevenue = $totalRevenue - $bakeryRevenue;
 $cafeCash = $cashRevenue - $bakeryCash;
 $cafeTransfer = $transferRevenue - $bakeryTransfer;
-
-if (isset($_POST['close_day']) && !$closed) {
-    $stmt = $conn->prepare("UPDATE cashbook_history SET opening_cash=?,cash_revenue=?,transfer_revenue=?,expenses=?,deposits=?,closing_cash=? WHERE report_date=?");
-    $stmt->bind_param("dddddds", $openingCash, $cashRevenue, $transferRevenue, $expenses, $deposits, $closingCash, $today);
-    $stmt->execute();
-    clearShiftReopened($conn, $today);
-
-    header("Location: cashbook.php?date=$today"); exit;
-}
 
 $listExpense = cbQuery($conn, "SELECT * FROM cash_expenses WHERE expense_date=? ORDER BY id DESC", "s", $today);
 $listDeposit = cbQuery($conn, "SELECT * FROM cash_deposit WHERE deposit_date=? ORDER BY id DESC", "s", $today);
@@ -381,19 +378,9 @@ $isToday = $today === date('Y-m-d');
     <!-- Opening cash -->
     <div class="card">
       <div class="section-title">💵 Tiền mặt đầu ca</div>
-      <?php if (!$closed): ?>
-      <form method="post">
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Số tiền</label>
-            <input type="text" name="amount" class="form-input money-input" inputmode="numeric" data-money-input aria-label="Tiền mặt đầu ca"
-                   value="<?= number_format($openingCash) ?>" required style="width:160px;">
-          </div>
-          <button type="submit" name="save_opening" class="btn btn-primary">Lưu</button>
-        </div>
-      </form>
-      <?php else: ?>
       <div class="fw-700 money" style="font-size:18px;"><?= number_format($openingCash) ?>đ</div>
+      <?php if (!$closed): ?>
+      <p class="text-muted text-sm mt-4"><?= $recordedOpeningCash === null ? 'Chưa có bản chốt ca ngày' : 'Lấy từ tiền mặt cuối ca ngày' ?> <?= date('d/m/Y', strtotime($prevDay)) ?>.</p>
       <?php endif; ?>
     </div>
 
@@ -425,9 +412,13 @@ $isToday = $today === date('Y-m-d');
       <div class="section-title">💸 Chi tiền</div>
       <?php if ($listExpense->num_rows > 0): ?>
       <?php while ($e = $listExpense->fetch_assoc()): ?>
+      <?php $material = $rawIngredients[$e['raw_ingredient_id'] ?? 0] ?? null; ?>
       <div class="list-item">
         <span class="li-amt money"><?= number_format($e['amount']) ?>đ</span>
         <span class="li-note"><?= htmlspecialchars($e['note']) ?></span>
+        <?php if ($material): ?>
+        <span class="text-muted text-sm"><?= htmlspecialchars($material['name']) ?> · <?= htmlspecialchars(rtrim(rtrim($e['ingredient_quantity'], '0'), '.')) ?> <?= htmlspecialchars($e['ingredient_unit']) ?></span>
+        <?php endif; ?>
         <?php if (!$closed): ?>
         <form method="post" onsubmit="return confirm('Xóa khoản này?')" style="margin:0;">
           <input type="hidden" name="delete_expense" value="<?= $e['id'] ?>">
@@ -444,6 +435,17 @@ $isToday = $today === date('Y-m-d');
 
       <?php if (!$closed): ?>
       <form method="post" class="inline-form cb-transaction-form" style="border-top:1px solid var(--s100);margin-top:10px;padding-top:10px;">
+        <?php if ($rawIngredients !== null): ?>
+        <div>
+          <select class="form-select" name="raw_ingredient_id" aria-label="Nguyên liệu thô của khoản chi"><?= cafeRawIngredientOptionTags($rawIngredients, is_string($_POST['raw_ingredient_id'] ?? null) && $amountError !== '' ? $_POST['raw_ingredient_id'] : '') ?></select>
+        </div>
+        <div>
+          <input type="text" name="ingredient_quantity" class="form-input" inputmode="decimal" maxlength="16" aria-label="Số lượng mua" placeholder="Số lượng mua">
+        </div>
+        <div>
+          <input type="text" name="ingredient_unit" class="form-input" maxlength="30" aria-label="Đơn vị mua" placeholder="Đơn vị (theo danh mục)">
+        </div>
+        <?php endif; ?>
         <div>
           <input type="text" name="amount" class="form-input money-input" inputmode="numeric" data-money-input aria-label="Số tiền chi" placeholder="Số tiền" required>
         </div>

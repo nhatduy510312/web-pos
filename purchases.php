@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/purchase_auth.php';
+require_once __DIR__ . '/cafe_ingredient_catalog.php';
 
 try {
     $purchaseDb = purchaseDatabase();
@@ -9,6 +10,7 @@ try {
     exit('Chưa kết nối được hệ thống mua hàng. Vui lòng thử lại sau.');
 }
 $purchaseAccount = requirePurchaseSession($purchaseDb);
+$rawIngredients = cafeRawIngredients($purchaseDb);
 $purchaseUserId = (int)$purchaseAccount['id'];
 $error = '';
 $successMessages = [
@@ -49,6 +51,7 @@ $form = [
     'purchase_date' => date('Y-m-d'),
     'supplier' => '',
     'item_name' => '',
+    'raw_ingredient_id' => '',
     'quantity' => '1',
     'unit' => '',
     'total_amount' => '',
@@ -147,6 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'purchase_date' => trim((string)($_POST['purchase_date'] ?? '')),
             'supplier' => trim((string)($_POST['supplier'] ?? '')),
             'item_name' => trim((string)($_POST['item_name'] ?? '')),
+            'raw_ingredient_id' => is_string($_POST['raw_ingredient_id'] ?? null) ? $_POST['raw_ingredient_id'] : '',
             'quantity' => trim((string)($_POST['quantity'] ?? '')),
             'unit' => trim((string)($_POST['unit'] ?? '')),
             'total_amount' => trim((string)($_POST['total_amount'] ?? '')),
@@ -154,8 +158,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
         $quantity = purchaseDecimalInput($form['quantity'], 9, 3);
         $totalAmount = purchaseMoneyInput($form['total_amount']);
+        $writeIngredient = $rawIngredients !== null && array_key_exists('raw_ingredient_id', $_POST);
+        $ingredient = null;
+        $ingredientError = '';
+        try {
+            $ingredient = cafeRawIngredientSelection([
+                'raw_ingredient_id' => $_POST['raw_ingredient_id'] ?? '',
+                'ingredient_quantity' => $quantity,
+                'ingredient_unit' => $form['unit'],
+            ], $rawIngredients);
+            if ($ingredient) {
+                $form['item_name'] = $form['item_name'] === '' ? $ingredient['name'] : $form['item_name'];
+                $form['unit'] = $ingredient['unit'];
+            }
+        } catch (InvalidArgumentException $exception) {
+            $ingredientError = $exception->getMessage();
+        }
 
-        if (!purchaseValidDate($form['purchase_date'])) {
+        if ($ingredientError !== '') {
+            $error = $ingredientError;
+        } elseif (!purchaseValidDate($form['purchase_date'])) {
             $error = 'Ngày mua không hợp lệ.';
         } elseif ($form['item_name'] === '' || mb_strlen($form['item_name'], 'UTF-8') > 150) {
             $error = 'Vui lòng nhập nội dung mua hàng, tối đa 150 ký tự.';
@@ -170,26 +192,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (mb_strlen($form['note'], 'UTF-8') > 1000) {
             $error = 'Ghi chú tối đa 1.000 ký tự.';
         } else {
+            $values = [$form['purchase_date'], $form['supplier'], $form['item_name'], $quantity, $form['unit'], $totalAmount, $form['note']];
+            $types = 'sssssss';
             if ((int)$form['id'] > 0) {
                 $id = (int)$form['id'];
+                $ingredientSql = $writeIngredient ? ', raw_ingredient_id = ?' : '';
+                if ($writeIngredient) {
+                    $values[] = $ingredient['id'] ?? null;
+                    $types .= 'i';
+                }
                 $stmt = $purchaseDb->prepare(
                     'UPDATE purchase_entries
                      SET purchase_date = ?, supplier = ?, item_name = ?, quantity = ?, unit = ?,
-                         total_amount = ?, note = ?
+                         total_amount = ?, note = ?' . $ingredientSql . '
                      WHERE id = ? AND created_by = ?'
                 );
-                $stmt->bind_param(
-                    'sssssssii',
-                    $form['purchase_date'],
-                    $form['supplier'],
-                    $form['item_name'],
-                    $quantity,
-                    $form['unit'],
-                    $totalAmount,
-                    $form['note'],
-                    $id,
-                    $purchaseUserId
-                );
+                array_push($values, $id, $purchaseUserId);
+                $stmt->bind_param($types . 'ii', ...$values);
                 $stmt->execute();
                 if ($stmt->affected_rows < 0) {
                     $error = 'Không thể cập nhật thông tin mua hàng.';
@@ -205,22 +224,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
             } else {
+                $values[] = $purchaseUserId;
+                $types .= 'i';
+                if ($writeIngredient) {
+                    $values[] = $ingredient['id'] ?? null;
+                    $types .= 'i';
+                }
                 $stmt = $purchaseDb->prepare(
                     'INSERT INTO purchase_entries
-                        (purchase_date, supplier, item_name, quantity, unit, total_amount, note, created_by)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                        (purchase_date, supplier, item_name, quantity, unit, total_amount, note, created_by'
+                        . ($writeIngredient ? ', raw_ingredient_id' : '') . ')
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?' . ($writeIngredient ? ', ?' : '') . ')'
                 );
-                $stmt->bind_param(
-                    'sssssssi',
-                    $form['purchase_date'],
-                    $form['supplier'],
-                    $form['item_name'],
-                    $quantity,
-                    $form['unit'],
-                    $totalAmount,
-                    $form['note'],
-                    $purchaseUserId
-                );
+                $stmt->bind_param($types, ...$values);
                 $stmt->execute();
                 header('Location: purchases.php?month=' . rawurlencode(substr($form['purchase_date'], 0, 7)) . '&success=added');
                 exit;
@@ -232,7 +248,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && isset($_GET['edit'])) {
     $editId = (int)$_GET['edit'];
     $stmt = $purchaseDb->prepare(
-        'SELECT id, purchase_date, supplier, item_name, quantity, unit, total_amount, note
+        'SELECT id, purchase_date, supplier, item_name, quantity, unit, total_amount, note'
+         . ($rawIngredients !== null ? ', raw_ingredient_id' : '') . '
          FROM purchase_entries WHERE id = ? AND created_by = ? LIMIT 1'
     );
     $stmt->bind_param('ii', $editId, $purchaseUserId);
@@ -401,8 +418,14 @@ usort($activity, function (array $a, array $b): int {
             <input class="purchase-input" id="supplier" name="supplier" maxlength="150" placeholder="Tên cửa hàng / người bán" value="<?= purchaseH($form['supplier']) ?>">
           </div>
           <div class="purchase-span-2">
+            <?php if ($rawIngredients !== null): ?>
+            <label class="purchase-label" for="purchase-raw-ingredient">Nguyên liệu thô</label>
+            <select class="purchase-input" id="purchase-raw-ingredient" name="raw_ingredient_id">
+              <?= cafeRawIngredientOptionTags($rawIngredients, $form['raw_ingredient_id'] ?? '') ?>
+            </select>
+            <?php endif; ?>
             <label class="purchase-label" for="item_name">Nội dung mua hàng</label>
-            <input class="purchase-input" id="item_name" name="item_name" maxlength="150" required placeholder="Ví dụ: 5 kg cà phê hạt" value="<?= purchaseH($form['item_name']) ?>">
+            <input class="purchase-input" id="item_name" name="item_name" maxlength="150"<?= $rawIngredients === null ? ' required' : '' ?> placeholder="Tên khoản mua hoặc ghi chú" value="<?= purchaseH($form['item_name']) ?>">
           </div>
           <div>
             <label class="purchase-label" for="quantity">Số lượng</label>

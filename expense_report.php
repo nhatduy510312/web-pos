@@ -2,7 +2,9 @@
 // Use admin-auth directly so opening this report does not auto-close shifts.
 require __DIR__ . '/site/admin-auth.php';
 require_once __DIR__ . '/site/expense-report.php';
+require_once __DIR__ . '/cafe_ingredient_catalog.php';
 date_default_timezone_set(getenv('POS_TIMEZONE') ?: 'Asia/Ho_Chi_Minh');
+$rawIngredients = cafeRawIngredients($websiteDb);
 
 function er_h($value): string
 {
@@ -26,6 +28,20 @@ try {
     $selectedMonth = expenseReportMonth(substr($today, 0, 7));
 }
 $month = $selectedMonth->format('Y-m');
+$ingredientQuery = is_string($_GET['ingredient_search'] ?? null)
+    ? trim(mb_substr($_GET['ingredient_search'], 0, 150, 'UTF-8'))
+    : '';
+$ingredientPageSize = 25;
+$ingredientPage = filter_input(INPUT_GET, 'ingredient_page', FILTER_VALIDATE_INT, [
+    'options' => ['min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX, $ingredientPageSize)],
+]) ?: 1;
+$ingredientHistory = null;
+$ingredientSearchError = '';
+$ingredientSources = ['outsource' => 'Mua hàng outsource', 'counter' => 'Chi tại quầy', 'online' => 'Đặt online'];
+$ingredientHistoryUrl = 'expense_report.php?' . http_build_query([
+    'month' => $month,
+    'ingredient_search' => $ingredientQuery,
+]);
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 $onlineForm = [
@@ -34,6 +50,9 @@ $onlineForm = [
     'request_key' => bin2hex(random_bytes(16)),
     'paid_date' => substr($today, 0, 7) === $month ? $today : '',
     'item_name' => '',
+    'raw_ingredient_id' => '',
+    'ingredient_quantity' => '',
+    'ingredient_unit' => '',
     'amount' => '',
 ];
 if ($isPost && $error === '') {
@@ -45,7 +64,7 @@ if ($isPost && $error === '') {
 
     try {
         if ($action === 'save_online') {
-            foreach (['paid_date', 'item_name', 'amount', 'request_key'] as $field) {
+            foreach (['paid_date', 'item_name', 'amount', 'request_key', 'raw_ingredient_id', 'ingredient_quantity', 'ingredient_unit'] as $field) {
                 $onlineForm[$field] = is_string($_POST[$field] ?? null) ? trim($_POST[$field]) : '';
             }
             if ($id === false || $id === null || ($id > 0 && !$revision)) {
@@ -53,7 +72,12 @@ if ($isPost && $error === '') {
             }
             $onlineForm['id'] = $id;
             $onlineForm['revision'] = $revision;
-            expenseReportSaveOnline($websiteDb, $onlineForm, (int)$_SESSION['user_id']);
+            $ingredient = cafeRawIngredientSelection($_POST, $rawIngredients);
+            if ($ingredient && $onlineForm['item_name'] === '') {
+                $onlineForm['item_name'] = $ingredient['name'];
+            }
+            $writeIngredient = $rawIngredients !== null && array_key_exists('raw_ingredient_id', $_POST);
+            expenseReportSaveOnline($websiteDb, $onlineForm, (int)$_SESSION['user_id'], $ingredient, $writeIngredient);
             $_SESSION['expense_online_status'] = $id ? 'Đã cập nhật khoản chi online.' : 'Đã lưu khoản chi online.';
             $returnMonth = substr($onlineForm['paid_date'], 0, 7);
         } elseif ($action === 'remove_online' && $id && $revision) {
@@ -86,11 +110,19 @@ unset($_SESSION['expense_online_status']);
 
 if ($error === '') {
     try {
-        $report = expenseReportRead($websiteDb, $selectedMonth);
+        $report = expenseReportRead($websiteDb, $selectedMonth, $rawIngredients !== null);
     } catch (Throwable $exception) {
         error_log('Expense report: ' . $exception->getMessage());
         http_response_code(503);
         $error = 'Chưa tải được báo cáo tiền chi. Vui lòng thử lại sau.';
+    }
+}
+if ($ingredientQuery !== '') {
+    try {
+        $ingredientHistory = expenseReportIngredientHistory($websiteDb, $ingredientQuery, $rawIngredients, $ingredientPage, $ingredientPageSize);
+    } catch (mysqli_sql_exception $exception) {
+        error_log('Expense ingredient history: ' . $exception->getMessage());
+        $ingredientSearchError = 'Chưa tìm được lịch sử mua nguyên liệu. Vui lòng thử lại.';
     }
 }
 if ($report && !$isPost && isset($_GET['edit'])) {
@@ -147,6 +179,14 @@ $mismatch = $report ? count(array_filter($report['days'], fn(array $day): bool =
 .expense-report .reconcile { margin-top:8px; color:var(--warn); font-size:12px; }
 .expense-report .footnote { margin:14px 0; color:var(--s500); font-size:12px; }
 #online-expense { scroll-margin-top:85px; }
+.ingredient-history { margin:18px 0; scroll-margin-top:85px; }
+.ingredient-history .filters { margin-top:12px; }
+.ingredient-history .filters > div { flex:1 1 240px; }
+.ingredient-history .filters input[type="search"] { width:100%; }
+.expense-report .ingredient-history .tbl { min-width:0; }
+.ingredient-history .tbl-wrap, .ingredient-history .expense-actions { margin-top:12px; }
+.ingredient-history .ingredient-name { overflow-wrap:anywhere; }
+.ingredient-history .history-detail { display:block; color:var(--s500); margin-top:3px; }
 @media screen and (max-width:900px) {
   .expense-report .filters :is(input, .btn), .expense-report summary { min-height:44px; }
   .expense-report .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -156,6 +196,8 @@ $mismatch = $report ? count(array_filter($report['days'], fn(array $day): bool =
   .expense-report .filters > div { grid-column:1/-1; }
   .expense-report .filters input { width:100%; }
   .expense-form-grid { grid-template-columns:minmax(0,1fr); }
+  .ingredient-history .filters .btn { white-space:normal; }
+  .ingredient-history .tbl :is(th, td) { padding:8px 6px; }
 }
 @media print {
   .expense-report { max-width:none; padding:0; }
@@ -180,6 +222,7 @@ $mismatch = $report ? count(array_filter($report['days'], fn(array $day): bool =
   </header>
 
   <form method="get" class="card filters no-print">
+    <?php if ($ingredientQuery !== ''): ?><input type="hidden" name="ingredient_search" value="<?= er_h($ingredientQuery) ?>"><?php endif; ?>
     <div>
       <label class="form-label" for="expense-month">Tháng báo cáo</label>
       <input class="form-input" type="month" id="expense-month" name="month" value="<?= er_h($month) ?>" min="1000-01" max="9999-12" required>
@@ -190,6 +233,63 @@ $mismatch = $report ? count(array_filter($report['days'], fn(array $day): bool =
       <button class="btn btn-secondary" type="button" onclick="document.querySelectorAll('.expense-report details:not(.no-print)').forEach(d => d.open = true); window.print()">In báo cáo</button>
     <?php endif; ?>
   </form>
+
+  <section class="card ingredient-history no-print" id="ingredient-purchase-history" aria-labelledby="ingredient-history-title">
+    <h2 id="ingredient-history-title">Lịch sử mua nguyên liệu</h2>
+    <form method="get" action="expense_report.php#ingredient-purchase-history" class="filters" role="search" aria-labelledby="ingredient-history-title">
+      <input type="hidden" name="month" value="<?= er_h($month) ?>">
+      <div>
+        <label class="form-label" for="ingredient-search">Tên nguyên liệu thô hoặc nội dung mua</label>
+        <input class="form-input" type="search" id="ingredient-search" name="ingredient_search" maxlength="150" placeholder="Ví dụ sữa đặc hoặc sua dac" value="<?= er_h($ingredientQuery) ?>" required>
+      </div>
+      <button class="btn btn-primary">Tìm tất cả các tháng</button>
+      <?php if ($ingredientQuery !== ''): ?>
+        <a class="btn btn-secondary" href="expense_report.php?month=<?= er_h($month) ?>#ingredient-purchase-history">Xóa tìm kiếm</a>
+      <?php endif; ?>
+    </form>
+    <?php if ($ingredientSearchError !== ''): ?>
+      <p class="footnote" role="alert"><?= er_h($ingredientSearchError) ?></p>
+    <?php elseif ($ingredientHistory !== null): ?>
+      <?php if ($ingredientHistory['rows'] === []): ?>
+        <p class="footnote" role="status"><?= $ingredientPage === 1 ? 'Không tìm thấy khoản mua phù hợp.' : 'Không có khoản mua phù hợp trên trang này.' ?></p>
+      <?php else: ?>
+        <div class="tbl-wrap">
+          <table class="tbl" aria-labelledby="ingredient-history-title">
+            <thead><tr><th scope="col">Ngày mua</th><th scope="col">Nguyên liệu</th><th scope="col" class="amount">Số lượng</th><th scope="col" class="amount">Số tiền</th></tr></thead>
+            <tbody>
+              <?php foreach ($ingredientHistory['rows'] as $item): ?>
+                <?php
+                $name = $item['ingredient_name'] !== '' ? $item['ingredient_name'] : $item['item_name'];
+                $details = array_unique(array_filter([$item['item_name'], $item['note']], fn($text) => $text !== null && $text !== '' && $text !== $name));
+                $quantity = $item['quantity'] === null ? '—' : trim(rtrim(rtrim($item['quantity'], '0'), '.') . ' ' . $item['unit']);
+                ?>
+                <tr>
+                  <td><span class="date"><?= er_date($item['entry_date']) ?></span><span class="history-detail"><?= er_h($ingredientSources[$item['source']]) ?></span></td>
+                  <td class="ingredient-name">
+                    <strong><?= er_h($name) ?></strong>
+                    <?php foreach ($details as $detail): ?><span class="history-detail"><?= er_h($detail) ?></span><?php endforeach; ?>
+                  </td>
+                  <td class="amount"><?= er_h($quantity) ?></td>
+                  <td class="amount"><?= expenseReportMoney(expenseReportCents((string)$item['amount'])) ?></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
+      <?php if ($ingredientPage > 1 || $ingredientHistory['has_next']): ?>
+        <nav class="expense-actions" aria-label="Trang lịch sử mua nguyên liệu">
+          <?php if ($ingredientPage > 1): ?>
+            <a class="btn btn-secondary" href="<?= er_h($ingredientHistoryUrl . '&ingredient_page=' . ($ingredientPage - 1)) ?>#ingredient-purchase-history">Trang trước</a>
+          <?php endif; ?>
+          <span>Trang <?= $ingredientPage ?></span>
+          <?php if ($ingredientHistory['has_next']): ?>
+            <a class="btn btn-secondary" href="<?= er_h($ingredientHistoryUrl . '&ingredient_page=' . ($ingredientPage + 1)) ?>#ingredient-purchase-history">Trang sau</a>
+          <?php endif; ?>
+        </nav>
+      <?php endif; ?>
+    <?php endif; ?>
+  </section>
 
   <?php if ($error !== ''): ?>
     <div class="alert alert-err" role="alert"><?= er_h($error) ?></div>
@@ -245,8 +345,22 @@ $mismatch = $report ? count(array_filter($report['days'], fn(array $day): bool =
             </div>
             <div class="form-group expense-form-wide">
               <label class="form-label" for="online-item">Nội dung mua hàng</label>
-              <input class="form-input" id="online-item" name="item_name" maxlength="150" value="<?= er_h($onlineForm['item_name']) ?>" required>
+              <input class="form-input" id="online-item" name="item_name" maxlength="150" value="<?= er_h($onlineForm['item_name']) ?>"<?= $rawIngredients === null ? ' required' : '' ?>>
             </div>
+            <?php if ($rawIngredients !== null): ?>
+            <div class="form-group expense-form-wide">
+              <label class="form-label" for="online-ingredient">Nguyên liệu thô</label>
+              <select class="form-select" id="online-ingredient" name="raw_ingredient_id"><?= cafeRawIngredientOptionTags($rawIngredients, $onlineForm['raw_ingredient_id'] ?? '') ?></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="online-quantity">Số lượng mua</label>
+              <input class="form-input" id="online-quantity" name="ingredient_quantity" inputmode="decimal" maxlength="16" value="<?= er_h($onlineForm['ingredient_quantity']) ?>">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="online-unit">Đơn vị mua</label>
+              <input class="form-input" id="online-unit" name="ingredient_unit" maxlength="30" value="<?= er_h($onlineForm['ingredient_unit']) ?>" placeholder="Mặc định theo danh mục">
+            </div>
+            <?php endif; ?>
           </div>
           <div class="expense-actions">
             <button class="btn btn-primary" type="submit">Lưu khoản chi</button>

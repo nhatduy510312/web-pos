@@ -14,6 +14,77 @@ function expenseReportMoney(int $cents): string {
     return ($cents<0?'-':'').number_format(intdiv($absolute,100),0,',','.').($absolute%100 ? ','.str_pad((string)($absolute%100),2,'0',STR_PAD_LEFT) : '').'đ';
 }
 
+function expenseReportIngredientSearchKey(string $value): string
+{
+    $value = mb_strtolower($value, 'UTF-8');
+    $value = preg_replace(
+        ['/[àáảãạăằắẳẵặâầấẩẫậ]/u', '/[èéẻẽẹêềếểễệ]/u', '/[ìíỉĩị]/u',
+         '/[òóỏõọôồốổỗộơờớởỡợ]/u', '/[ùúủũụưừứửữự]/u', '/[ỳýỷỹỵ]/u', '/đ/u', '/\p{M}+/u'],
+        ['a', 'e', 'i', 'o', 'u', 'y', 'd', ''],
+        $value
+    );
+    return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $value ?? '') ?? '');
+}
+
+function expenseReportIngredientHistory(mysqli $db, string $query, ?array $catalog, int $page, int $pageSize, ?string $costDate = null): array
+{
+    $history = ['rows' => [], 'has_next' => false];
+    $key = expenseReportIngredientSearchKey($query);
+    if ($key === '') {
+        return $history;
+    }
+
+    $rawId = $catalog !== null ? 'raw_ingredient_id' : 'NULL AS raw_ingredient_id';
+    $quantity = $catalog !== null ? 'ingredient_quantity, ingredient_unit' : 'NULL, NULL';
+    $purchases = "SELECT 'outsource' AS source, id AS record_id, purchase_date AS entry_date, created_at,
+                         item_name, note, total_amount AS amount, quantity, unit, $rawId
+                  FROM purchase_entries
+                  UNION ALL
+                  SELECT 'counter', id, expense_date, created_at, note, NULL, amount, $quantity, $rawId
+                  FROM cash_expenses";
+    $online = " UNION ALL
+                SELECT 'online', id, paid_date, created_at, item_name, note, amount, $quantity, $rawId
+                FROM expense_online_orders WHERE deleted_at IS NULL";
+    $order = ' ORDER BY entry_date DESC, created_at DESC, source, record_id DESC';
+    try {
+        $result = $db->query($purchases . $online . $order, MYSQLI_USE_RESULT);
+    } catch (mysqli_sql_exception $error) {
+        if ($error->getCode() !== 1146) {
+            throw $error;
+        }
+        $result = $db->query($purchases . $order, MYSQLI_USE_RESULT);
+    }
+
+    $terms = explode(' ', $key);
+    $skip = ($page - 1) * $pageSize;
+    try {
+        while ($row = $result->fetch_assoc()) {
+            if ($costDate !== null && ($row['entry_date'] > $costDate || (float)$row['amount'] <= 0 || trim($row['item_name'] ?? '') === '')) {
+                continue;
+            }
+            $row['ingredient_name'] = $catalog[$row['raw_ingredient_id']]['name'] ?? '';
+            $text = expenseReportIngredientSearchKey(implode(' ', [$row['ingredient_name'], $row['item_name'], $row['note']]));
+            foreach ($terms as $term) {
+                if (!str_contains($text, $term)) {
+                    continue 2;
+                }
+            }
+            if ($skip > 0) {
+                $skip--;
+                continue;
+            }
+            if (count($history['rows']) === $pageSize) {
+                $history['has_next'] = true;
+                break;
+            }
+            $history['rows'][] = $row;
+        }
+    } finally {
+        $result->free();
+    }
+    return $history;
+}
+
 function expenseReportPurchaseAccount(array &$accounts, array $row): int
 {
     $id = (int)$row['created_by'];
@@ -26,11 +97,12 @@ function expenseReportPurchaseAccount(array &$accounts, array $row): int
     return $id;
 }
 
-function expenseReportOnlineRows(mysqli $db, string $from, string $until): ?array
+function expenseReportOnlineRows(mysqli $db, string $from, string $until, bool $hasRawCatalog = false): ?array
 {
     try {
         $statement = $db->prepare(
-            'SELECT id, paid_date, item_name, amount, revision
+            'SELECT id, paid_date, item_name, amount, revision'
+             . ($hasRawCatalog ? ', raw_ingredient_id, ingredient_quantity, ingredient_unit' : '') . '
              FROM expense_online_orders
              WHERE paid_date BETWEEN ? AND ? AND deleted_at IS NULL
              ORDER BY paid_date, id'
@@ -66,28 +138,39 @@ function expenseReportValidateOnline(array $form): string
     return $digits;
 }
 
-function expenseReportSaveOnline(mysqli $db, array $form, int $adminId): void
+function expenseReportSaveOnline(mysqli $db, array $form, int $adminId, ?array $ingredient = null, bool $writeIngredient = false): void
 {
     $amount = expenseReportValidateOnline($form);
     if ($form['id'] === 0) {
         if (!preg_match('/^[a-f0-9]{32}$/D', $form['request_key'])) {
             throw new InvalidArgumentException('Biểu mẫu đã hết hạn. Vui lòng thử lưu lại.');
         }
+        $columns = $writeIngredient ? ', raw_ingredient_id, ingredient_quantity, ingredient_unit' : '';
+        $params = $writeIngredient ? ', ?, ?, ?' : '';
         $statement = $db->prepare(
-            'INSERT INTO expense_online_orders
-                (paid_date, item_name, amount, created_by, request_key)
-             VALUES (?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE id = id'
+            "INSERT INTO expense_online_orders (paid_date, item_name, amount, created_by, request_key$columns)
+             VALUES (?, ?, ?, ?, ?$params) ON DUPLICATE KEY UPDATE id = id"
         );
-        $statement->bind_param('sssis', $form['paid_date'], $form['item_name'], $amount, $adminId, $form['request_key']);
+        $types = 'sssis';
+        $values = [$form['paid_date'], $form['item_name'], $amount, $adminId, $form['request_key']];
     } else {
+        $params = $writeIngredient ? ', raw_ingredient_id = ?, ingredient_quantity = ?, ingredient_unit = ?' : '';
         $statement = $db->prepare(
-            'UPDATE expense_online_orders
-             SET paid_date = ?, item_name = ?, amount = ?, revision = revision + 1
-             WHERE id = ? AND revision = ? AND deleted_at IS NULL'
+            "UPDATE expense_online_orders SET paid_date = ?, item_name = ?, amount = ?, revision = revision + 1$params
+             WHERE id = ? AND revision = ? AND deleted_at IS NULL"
         );
-        $statement->bind_param('sssii', $form['paid_date'], $form['item_name'], $amount, $form['id'], $form['revision']);
+        $types = 'sss';
+        $values = [$form['paid_date'], $form['item_name'], $amount];
     }
+    if ($writeIngredient) {
+        $types .= 'iss';
+        array_push($values, $ingredient['id'] ?? null, $ingredient['quantity'] ?? null, $ingredient['unit'] ?? null);
+    }
+    if ($form['id'] > 0) {
+        $types .= 'ii';
+        array_push($values, $form['id'], $form['revision']);
+    }
+    $statement->bind_param($types, ...$values);
     $statement->execute();
     if ($form['id'] > 0 && $statement->affected_rows !== 1) {
         throw new DomainException('Khoản chi đã được thay đổi. Hãy mở lại khoản chi trước khi lưu.');
@@ -107,7 +190,7 @@ function expenseReportRemoveOnline(mysqli $db, int $id, int $revision): void
     }
 }
 
-function expenseReportRead(mysqli $db, DateTimeImmutable $month): array {
+function expenseReportRead(mysqli $db, DateTimeImmutable $month, bool $hasRawCatalog = false): array {
     // These database columns are DATE, so an inclusive last day also handles 9999-12.
     $from=$month->format('Y-m-d'); $until=$month->format('Y-m-t');
     $days=[]; $pending=[]; $cashTotal=0; $purchaseTotal=0; $pendingTotal=0; $itemCount=0; $purchaseCount=0;
@@ -207,7 +290,7 @@ function expenseReportRead(mysqli $db, DateTimeImmutable $month): array {
         }
         $statement->close();
 
-        $onlineRows = expenseReportOnlineRows($db, $from, $until);
+        $onlineRows = expenseReportOnlineRows($db, $from, $until, $hasRawCatalog);
         foreach ($onlineRows ?? [] as $row) {
             $date = $row['paid_date'];
             $days[$date] ??= $emptyDay();

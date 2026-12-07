@@ -303,7 +303,7 @@ h1,h2,h3,h4 { font-weight: 700; line-height: 1.2; }
 
 <?php
 $financePages = ['cashbook_history.php', 'expense_report.php'];
-$productPages = ['products.php', 'categories.php', 'recipes.php', 'ingredients.php'];
+$productPages = ['products.php', 'categories.php', 'recipes.php', 'ingredients.php', 'raw_ingredients.php', 'cafe_cost.php'];
 $peoplePages = ['attendance.php', 'salary_report.php', 'account_management.php'];
 $accountPages = ['change_password.php', 'printer-settings.php'];
 $navUsername = (string)($_SESSION['username'] ?? ($_SESSION['name'] ?? 'Tài khoản'));
@@ -340,6 +340,9 @@ $navUsername = (string)($_SESSION['username'] ?? ($_SESSION['name'] ?? 'Tài kho
         <?php endif; ?>
         <a href="recipes.php" <?= $_NAV_PAGE === 'recipes.php' ? 'class="active" aria-current="page"' : '' ?>>Công thức</a>
         <a href="ingredients.php" <?= $_NAV_PAGE === 'ingredients.php' ? 'class="active" aria-current="page"' : '' ?>>Nguyên liệu</a>
+        <?php if ($_NAV_ROLE === 'admin'): ?>
+        <a href="cafe_cost.php" <?= $_NAV_PAGE === 'cafe_cost.php' ? 'class="active" aria-current="page"' : '' ?>>Tính cost</a>
+        <?php endif; ?>
       </div>
     </details>
 
@@ -374,4 +377,4 @@ $navUsername = (string)($_SESSION['username'] ?? ($_SESSION['name'] ?? 'Tài kho
 </nav>
 <script src="assets/pos-nav.js?v=2" defer></script>
 <script src="assets/pos-responsive.js?v=2" defer></script>
-<script src="assets/pos-money-input.js?v=1" defer></script>
+<script src="assets/pos-money-input.js?v=2" defer></script>
