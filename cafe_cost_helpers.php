@@ -12,6 +12,14 @@ function cafeCostIngredientKey(string $name): string
     return hash('sha256', cafeCostIngredientName($name));
 }
 
+function cafeCostLineSourceKey(string $recipeCode, array $ingredient, array &$occurrences): string
+{
+    $signature = serialize(['line', $recipeCode, (string)($ingredient['name'] ?? ''), (string)($ingredient['amount'] ?? ''),
+        (string)($ingredient['unit'] ?? ''), $ingredient['cost_source'] ?? null]);
+    $occurrences[$signature] = ($occurrences[$signature] ?? 0) + 1;
+    return $ingredient['cost_source_key'] ?? hash('sha256', $signature . ':' . $occurrences[$signature]);
+}
+
 function cafeCostPurchaseReference(string $source, string $name): string
 {
     return $source . ':' . hash('sha256', recipeNormalizeProductName($name));
@@ -275,7 +283,29 @@ function cafeCostLegacyRawPurchase(array $raw, array $context): ?array
     return $latest;
 }
 
-function cafeCostLatestPurchases(mysqli $db, string $today, bool $hasRawCatalog = false): array
+function cafeCostComparablePurchasePrice(array $purchase, array $packageSizes): ?array
+{
+    $packages = $packageSizes[$purchase['source']][$purchase['id']] ?? [];
+    $package = $packages['mass'] ?? $packages['volume'] ?? reset($packages);
+    $packageUnit = $package ? cafeCostUnit($package['unit']) : null;
+    $dimension = $purchase['dimension'];
+    $basePrice = $purchase['base_unit_price'];
+    if (!in_array($dimension, ['mass', 'volume'], true) && $packageUnit !== null && (float)$package['quantity'] > 0) {
+        $price = trim($purchase['unit']) === '' ? null : $purchase['unit_price'];
+        $dimension = $packageUnit[0];
+        $basePrice = ($price ?? (float)$purchase['total_amount']) / ((float)$package['quantity'] * $packageUnit[1]);
+    }
+    if ($dimension === null || $basePrice === null || $basePrice <= 0) {
+        return null;
+    }
+    return match ($dimension) {
+        'mass' => ['unit' => 'kg', 'price' => $basePrice * 1000],
+        'volume' => ['unit' => 'lít', 'price' => $basePrice * 1000],
+        default => ['unit' => $dimension, 'price' => $basePrice],
+    };
+}
+
+function cafeCostLatestPurchases(mysqli $db, string $today, bool $hasRawCatalog = false, ?array $comparisonPackages = null): array
 {
     $rawId = $hasRawCatalog ? 'raw_ingredient_id' : 'NULL AS raw_ingredient_id';
     $quantity = $hasRawCatalog ? 'ingredient_quantity AS quantity' : 'NULL AS quantity';
@@ -294,9 +324,10 @@ function cafeCostLatestPurchases(mysqli $db, string $today, bool $hasRawCatalog 
     $latest = [];
     $aliases = [];
     $rawPrices = [];
+    $recentComparable = [];
     foreach ($sources as $source => [$label, $sql]) {
         try {
-            $stmt = $db->prepare($sql . ' ORDER BY purchase_date DESC, id DESC');
+            $stmt = $db->prepare($sql . ' ORDER BY purchase_date DESC, created_at DESC, id DESC');
             $stmt->bind_param('s', $today);
             $stmt->execute();
             $rows = $stmt->get_result();
@@ -310,7 +341,7 @@ function cafeCostLatestPurchases(mysqli $db, string $today, bool $hasRawCatalog 
                     $aliases[cafeCostPurchaseReference($source, $row['item_name'])] = $key;
                 }
                 $latestName = trim($row['item_name']) !== '' && !isset($latest[$key]);
-                if (!$latestName && !$latestRaw) {
+                if (!$latestName && !$latestRaw && $comparisonPackages === null) {
                     continue;
                 }
 
@@ -323,6 +354,7 @@ function cafeCostLatestPurchases(mysqli $db, string $today, bool $hasRawCatalog 
                 $unit = cafeCostUnit($row['unit']);
                 $row['source'] = $source;
                 $row['source_label'] = $label;
+                $row['reference'] = $key;
                 $row['quantity_from_name'] = $titleMeasure !== null;
                 $row['unit_price'] = $quantity > 0 && $amount > 0 ? $amount / $quantity : null;
                 $row['dimension'] = $unit[0] ?? null;
@@ -332,6 +364,15 @@ function cafeCostLatestPurchases(mysqli $db, string $today, bool $hasRawCatalog 
                 }
                 if ($latestRaw) {
                     $rawPrices[$rawReference] = $row;
+                }
+                $comparable = $comparisonPackages !== null ? cafeCostComparablePurchasePrice($row, $comparisonPackages) : null;
+                if ($comparable !== null) {
+                    foreach ($rawReference === null ? [$key] : [$key, $rawReference] as $series) {
+                        $lots = $recentComparable[$series][$comparable['unit']] ?? [];
+                        $lots[] = $row + ['comparable_price' => $comparable['price']];
+                        usort($lots, 'cafeCostNewestFirst');
+                        $recentComparable[$series][$comparable['unit']] = array_slice($lots, 0, 2);
+                    }
                 }
             }
         } catch (mysqli_sql_exception $exception) {
@@ -347,7 +388,20 @@ function cafeCostLatestPurchases(mysqli $db, string $today, bool $hasRawCatalog 
     foreach ($aliases as $alias => $key) {
         $lookup[$alias] ??= $latest[$key];
     }
-    return ['options' => $latest, 'lookup' => $lookup];
+    $priceChanges = [];
+    if ($comparisonPackages !== null) {
+        foreach ($latest + $rawPrices as $series => $current) {
+            $comparable = cafeCostComparablePurchasePrice($current, $comparisonPackages);
+            $lots = $comparable === null ? [] : ($recentComparable[$series][$comparable['unit']] ?? []);
+            if (count($lots) !== 2 || $lots[0]['source'] !== $current['source'] || $lots[0]['id'] !== $current['id']
+                || round($lots[0]['comparable_price'], 2) <= round($lots[1]['comparable_price'], 2)) {
+                continue;
+            }
+            $priceChanges[$series] = ['current' => $lots[0], 'previous' => $lots[1], 'unit' => $comparable['unit'],
+                'increase' => 100 * ($lots[0]['comparable_price'] / $lots[1]['comparable_price'] - 1)];
+        }
+    }
+    return ['options' => $latest, 'lookup' => $lookup, 'price_changes' => $priceChanges];
 }
 
 function cafeCostPurchaseLinks(mysqli $db): array
@@ -359,9 +413,12 @@ function cafeCostPurchaseLinks(mysqli $db): array
 function cafeCostPackageSizes(mysqli $db): array
 {
     $sizes = [];
-    $rows = $db->query('SELECT purchase_source, purchase_id, quantity, unit FROM cafe_purchase_package_sizes');
+    $rows = $db->query('SELECT purchase_source, purchase_id, quantity, unit FROM cafe_purchase_package_sizes ORDER BY unit');
     while ($row = $rows->fetch_assoc()) {
-        $sizes[$row['purchase_source']][$row['purchase_id']] = $row;
+        $unit = cafeCostUnit($row['unit']);
+        if ($unit !== null) {
+            $sizes[$row['purchase_source']][$row['purchase_id']][$unit[0]] = $row;
+        }
     }
     return $sizes;
 }
@@ -478,7 +535,7 @@ function cafeCostRecipe(string $recipeCode, array $recipe, string $variant, arra
 {
     $result = [
         'cost' => null, 'reason' => '', 'recipe' => $recipe['name'] ?? '', 'variant' => $variant,
-        'lines' => [], 'has_manual_lines' => false,
+        'lines' => [], 'has_manual_lines' => false, 'purchase_series' => [],
     ];
 
     if (empty($recipe['ingredients'])) {
@@ -510,9 +567,7 @@ function cafeCostRecipe(string $recipeCode, array $recipe, string $variant, arra
         }
         $manual = $path ? ($ingredient['batch_cost_override'] ?? null) : ($lineOverrides[$manualLineKey] ?? null);
         // The source belongs to a recipe line shared by its hot and iced products.
-        $sourceSignature = serialize(['line', $recipeCode, $name, $amount, $unit, $ingredient['cost_source'] ?? null]);
-        $sourceOccurrences[$sourceSignature] = ($sourceOccurrences[$sourceSignature] ?? 0) + 1;
-        $overrideKey = $ingredient['cost_source_key'] ?? hash('sha256', $sourceSignature . ':' . $sourceOccurrences[$sourceSignature]);
+        $overrideKey = cafeCostLineSourceKey($recipeCode, $ingredient, $sourceOccurrences);
         $override = $context['costOverrides'][$overrideKey] ?? [];
         $sourceOverride = $override['source_ref'] ?? null;
         $link = $sourceOverride ?? $ingredient['cost_source'] ?? $context['links'][$key] ?? null;
@@ -528,16 +583,23 @@ function cafeCostRecipe(string $recipeCode, array $recipe, string $variant, arra
             : cafeCostPurchaseReference('purchase', $raw['name'] ?? $link ?? $nameKey);
         $purchases = $context['purchases'];
         $purchase = null;
+        $purchaseSeries = null;
         if ($raw !== null) {
-            $purchase = $purchases['raw:' . $rawId] ?? cafeCostLegacyRawPurchase($raw, $context);
+            $rawReference = 'raw:' . $rawId;
+            $purchase = $purchases[$rawReference] ?? cafeCostLegacyRawPurchase($raw, $context);
+            $purchaseSeries = isset($purchases[$rawReference]) ? $rawReference : ($purchase['reference'] ?? null);
         } elseif (!$explicitBase) {
             $purchase = $purchases[$purchaseKey] ?? null;
+            $purchaseSeries = $purchase['reference'] ?? null;
         }
         $baseCode = $explicitBase ? substr($link, 5) : null;
         if ($link === null && $purchase === null && $rawId === null) {
             $baseCode = $context['baseNames'][$nameKey] ?? null;
         }
         $measure = cafeCostRecipeMeasure($amount, $unit, $variant);
+        if ($purchaseSeries !== null && ($measure['base_quantity'] ?? null) !== 0.0) {
+            $result['purchase_series'][$purchaseSeries] = true;
+        }
         $unusedInVariant = $measure['unused'] ?? false;
         if ($unusedInVariant) {
             $manual = null;
@@ -545,6 +607,9 @@ function cafeCostRecipe(string $recipeCode, array $recipe, string $variant, arra
         $base = null;
         if ($baseCode !== null) {
             $batch = cafeCostBaseBatch($baseCode, $context, $path);
+            if (($measure['base_quantity'] ?? null) !== 0.0) {
+                $result['purchase_series'] += $batch['purchase_series'] ?? [];
+            }
             $base = [
                 'code' => $baseCode, 'name' => $context['bases'][$baseCode]['name'] ?? null,
                 'cost' => $batch['cost'], 'yield' => $batch['yield'], 'reason' => $batch['reason'],
@@ -554,8 +619,12 @@ function cafeCostRecipe(string $recipeCode, array $recipe, string $variant, arra
             ];
         }
         $packageUnits = cafeCostPackageUnits($purchase, $measure);
-        $package = $packageUnits ? ($context['packageSizes'][$purchase['source']][$purchase['id']] ?? null) : null;
-        $packageUnit = $package ? cafeCostUnit($package['unit']) : null;
+        $packages = $packageUnits ? ($context['packageSizes'][$purchase['source']][$purchase['id']] ?? []) : [];
+        $package = $packages[$measure['dimension'] ?? ''] ?? null;
+        if ($measure === null) {
+            $package = $packages['mass'] ?? $packages['volume'] ?? null;
+        }
+        $packageUnit = $package !== null ? cafeCostUnit($package['unit']) : null;
         $packageWholePurchase = $packageUnits && ($purchase['unit_price'] === null || trim($purchase['unit']) === '');
         $conversion = $ingredient['purchase_conversion'] ?? [];
         $conversionFrom = cafeCostUnit((string)($conversion['purchase_unit'] ?? ''));

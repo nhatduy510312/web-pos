@@ -8,10 +8,13 @@ require_once __DIR__ . '/account_security.php';
 $isAdmin = ($_SESSION['role'] ?? '') === 'admin';
 $error = '';
 $saved = isset($_GET['saved']);
+$deleted = isset($_GET['deleted']);
+$deleting = ($_POST['material_action'] ?? '') === 'delete';
 $materials = [];
 $recipeData = null;
 $editorRecipe = null;
-$editCode = (string)($_POST['material_code'] ?? $_GET['edit'] ?? '');
+$requestCode = $_POST['material_code'] ?? $_GET['edit'] ?? '';
+$editCode = is_string($requestCode) ? $requestCode : '';
 $ingredientOptions = [];
 $ingredientDb = null;
 $rawIngredients = null;
@@ -44,6 +47,52 @@ function materialAdminPostedArray($key)
     return isset($_POST[$key]) && is_array($_POST[$key]) ? $_POST[$key] : [];
 }
 
+function materialDeletionReferences(array $data, string $code, array $context): array
+{
+    $reference = 'base:' . $code;
+    $targetName = cafeCostIngredientName($data['recipes'][$code]['name']);
+    $usesName = ($context['baseNames'][$targetName] ?? null) === $code
+        && !isset($context['rawNames'][$targetName])
+        && !isset($context['purchases'][cafeCostPurchaseReference('purchase', $targetName)]);
+    $references = [];
+    foreach ($data['product_map'] as $mapping) {
+        if (($mapping['recipe_code'] ?? null) === $code) {
+            array_push($references, ...($mapping['product_names'] ?? []));
+        }
+    }
+    foreach ($data['recipes'] as $recipeCode => $recipe) {
+        if ((string)$recipeCode === $code) {
+            continue;
+        }
+        $occurrences = [];
+        foreach ($recipe['ingredients'] ?? [] as $ingredient) {
+            $name = (string)($ingredient['name'] ?? '');
+            $lineKey = cafeCostLineSourceKey((string)$recipeCode, $ingredient, $occurrences);
+            $recipeSource = $ingredient['cost_source'] ?? null;
+            $source = $context['costOverrides'][$lineKey]['source_ref'] ?? $recipeSource ?? $context['links'][cafeCostIngredientKey($name)] ?? null;
+            if ($recipeSource === $reference || $source === $reference || ($source === null && $usesName && cafeCostIngredientName($name) === $targetName)) {
+                $references[] = $recipe['name'] ?? (string)$recipeCode;
+                break;
+            }
+        }
+    }
+    return array_values(array_unique($references));
+}
+
+function materialDeleteForm(string $code, array $recipe): void
+{
+    ?>
+    <form method="post" action="ingredients.php" class="material-delete-form no-print"
+          data-material-name="<?= htmlspecialchars($recipe['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+          onsubmit="return confirm('Xóa nguyên liệu sơ chế “' + this.dataset.materialName + '”?')">
+      <?= csrf_field() ?>
+      <input type="hidden" name="material_code" value="<?= htmlspecialchars($code, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+      <input type="hidden" name="material_revision" value="<?= hash('sha256', serialize($recipe)) ?>">
+      <button type="submit" class="btn btn-danger btn-sm" name="material_action" value="delete">Xóa</button>
+    </form>
+    <?php
+}
+
 try {
     $recipeData = recipeReadDataFile();
     $ingredientOptions = cafeIngredientOptions($rawIngredients ?? [], $recipeData['recipes']);
@@ -51,7 +100,45 @@ try {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         requireRole('admin');
-        csrf_require($_POST['csrf_token'] ?? '');
+        csrf_require(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '');
+
+        if ($deleting) {
+            if (!recipeIsCafeBase($recipeData['recipes'][$editCode] ?? null)) {
+                throw new InvalidArgumentException('Không tìm thấy nguyên liệu sơ chế cần xóa.');
+            }
+            if ($ingredientDb === null) {
+                throw new RuntimeException('Chưa kiểm tra được các liên kết tính cost. Vui lòng thử lại.');
+            }
+            $purchaseLookup = cafeCostLatestPurchases($ingredientDb, $today, $rawIngredients !== null)['lookup'];
+            $links = [];
+            try {
+                $links = cafeCostPurchaseLinks($ingredientDb);
+            } catch (mysqli_sql_exception $e) {
+                if ($e->getCode() !== 1146) {
+                    throw $e;
+                }
+            }
+            $costOverrides = cafeCostReadOverrides($ingredientDb) ?? [];
+            $revision = $_POST['material_revision'] ?? '';
+            recipeWriteDataFile(static function (array $data) use ($editCode, $revision, $purchaseLookup, $links, $rawIngredients, $costOverrides): array {
+                $recipe = $data['recipes'][$editCode] ?? null;
+                if (!recipeIsCafeBase($recipe) || $revision !== hash('sha256', serialize($recipe))) {
+                    throw new InvalidArgumentException('Nguyên liệu đã thay đổi. Hãy mở lại danh sách để kiểm tra trước khi xóa.');
+                }
+                $context = cafeCostContext($data, $purchaseLookup, $links, [], $rawIngredients ?? [], $costOverrides);
+                $references = materialDeletionReferences($data, $editCode, $context);
+                if ($references) {
+                    $names = implode(', ', array_slice($references, 0, 5));
+                    $extra = count($references) > 5 ? ' và ' . (count($references) - 5) . ' mục khác' : '';
+                    throw new InvalidArgumentException('Nguyên liệu đang được dùng trong ' . $names . $extra . '. Hãy gỡ liên kết trước khi xóa.');
+                }
+                unset($data['recipes'][$editCode]);
+                $data['updated_at'] = date(DATE_ATOM);
+                return $data;
+            });
+            header('Location: ingredients.php?deleted=1', true, 303);
+            exit;
+        }
 
         $materialName = materialAdminCleanSingleLine($_POST['material_name'] ?? '');
         $instructions = trim((string)($_POST['material_instructions'] ?? ''));
@@ -214,7 +301,16 @@ try {
         return $left['sort_order'] <=> $right['sort_order'];
     });
 } catch (Throwable $e) {
-    $error = $e->getMessage();
+    if ($deleting) {
+        $editCode = '';
+        http_response_code($e instanceof InvalidArgumentException ? 409 : 503);
+    }
+    if ($deleting && $e instanceof mysqli_sql_exception) {
+        error_log('Ingredient delete links: ' . $e->getMessage());
+        $error = 'Chưa kiểm tra được các liên kết tính cost. Vui lòng thử lại.';
+    } else {
+        $error = $e->getMessage();
+    }
 }
 
 if (is_array($recipeData) && !$materials) {
@@ -453,6 +549,8 @@ table.material-table .material-ingredients td:last-child,
   margin-top:14px;
 }
 .material-card-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:7px; }
+.material-delete-form { display:inline-block; margin-top:4px; }
+.material-card-actions .material-delete-form { margin-top:0; }
 .material-purchase-dialog {
   width:min(600px, calc(100% - 24px));
   max-height:85vh;
@@ -504,7 +602,7 @@ table.material-table .material-ingredients td:last-child,
       <h1>Nguyên liệu sơ chế</h1>
       <p>
         Công thức nguyên liệu nền từ sheet ĐỒ UỐNG ·
-        <?= $isAdmin ? 'Admin được thêm và chỉnh sửa' : 'Chỉ xem' ?>
+        <?= $isAdmin ? 'Admin được thêm, chỉnh sửa và xóa' : 'Chỉ xem' ?>
       </p>
     </div>
     <div class="flex no-print">
@@ -516,7 +614,9 @@ table.material-table .material-ingredients td:last-child,
     </div>
   </div>
 
-  <?php if ($saved): ?>
+  <?php if ($deleted): ?>
+  <div class="alert alert-ok" role="status" style="margin-bottom:14px;">Đã xóa nguyên liệu sơ chế.</div>
+  <?php elseif ($saved): ?>
   <div class="alert alert-ok" style="margin-bottom:14px;">
     ✅ Đã lưu nguyên liệu vào file JSON. Danh sách của nhân viên đã được cập nhật.
   </div>
@@ -670,7 +770,7 @@ table.material-table .material-ingredients td:last-child,
           <th class="steps-col">Cách chuẩn bị</th>
           <?php if ($isAdmin): ?>
           <th class="batch-cost-col no-print" scope="col">Cost mỗi mẻ</th>
-          <th class="action-col">Thao tác</th>
+          <th class="action-col no-print">Thao tác</th>
           <?php endif; ?>
         </tr>
       </thead>
@@ -736,9 +836,10 @@ table.material-table .material-ingredients td:last-child,
             <span class="badge badge-yellow"><?= $missingCostLabel ?></span>
             <?php endif; ?>
           </td>
-          <td class="action-col">
+          <td class="action-col no-print">
             <a href="ingredients.php?edit=<?= urlencode($material['code']) ?>" class="btn btn-secondary btn-sm">✏️ Sửa</a>
             <a href="cafe_cost.php?base=<?= rawurlencode($material['code']) ?>#cost-detail" class="btn btn-secondary btn-sm mt-4">Xem cost</a>
+            <?php materialDeleteForm((string)$material['code'], $recipeData['recipes'][$material['code']]); ?>
           </td>
           <?php endif; ?>
         </tr>
@@ -787,6 +888,7 @@ table.material-table .material-ingredients td:last-child,
           <?php if ($isAdmin): ?>
           <a href="ingredients.php?edit=<?= urlencode($material['code']) ?>" class="btn btn-secondary btn-sm">✏️ Sửa</a>
           <a href="cafe_cost.php?base=<?= rawurlencode($material['code']) ?>#cost-detail" class="btn btn-secondary btn-sm">Xem cost</a>
+          <?php materialDeleteForm((string)$material['code'], $recipeData['recipes'][$material['code']]); ?>
           <?php endif; ?>
           <span class="badge badge-blue">Nguyên liệu</span>
         </div>

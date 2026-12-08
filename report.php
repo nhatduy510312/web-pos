@@ -407,36 +407,7 @@ if (!in_array($product_sort, array_keys($product_sort_labels), true)) {
 }
 $report_range_query = compact('period', 'from', 'to', 'from_time', 'to_time');
 
-// Apply each order's discount proportionally to the Bakery and Cafe shares of its items.
-$stmt = $conn->prepare("
-    SELECT name,
-           SUM(CASE WHEN bakery_gross>0 OR (line_gross=0 AND is_bakery) THEN qty ELSE 0 END) bakery_qty,
-           SUM(CASE WHEN line_gross>bakery_gross OR (line_gross=0 AND NOT is_bakery) THEN qty ELSE 0 END) cafe_qty,
-           SUM(bakery_gross - COALESCE(bakery_gross*order_discount/NULLIF(order_gross,0),0)) bakery_revenue,
-           SUM((line_gross-bakery_gross) - COALESCE((line_gross-bakery_gross)*order_discount/NULLIF(order_gross,0),0)) cafe_revenue
-    FROM (
-        SELECT oi.product_id, COALESCE(p.name, CONCAT('Món #', oi.product_id)) name, oi.qty,
-               oi.qty*oi.unit_price line_gross,
-               LEAST(oi.qty*oi.unit_price, GREATEST(0, ($bakeryGrossSql))) bakery_gross,
-               COALESCE(LOWER(TRIM(c.name))='bakery',0) is_bakery,
-               order_totals.order_gross,
-               LEAST(order_totals.order_gross, COALESCE(o.discount_amount,0)) order_discount
-        FROM orders o
-        JOIN order_items oi ON oi.order_id=o.id
-        LEFT JOIN products p ON p.id=oi.product_id
-        LEFT JOIN categories c ON c.id=p.category_id
-        JOIN (
-            SELECT order_id, SUM(qty*unit_price) order_gross
-            FROM order_items GROUP BY order_id
-        ) order_totals ON order_totals.order_id=o.id
-        WHERE o.status='paid' AND o.paid_at BETWEEN ? AND ?
-    ) item_sales
-    GROUP BY product_id, name
-    ORDER BY name, product_id
-");
-$stmt->bind_param("ss", $dt_from, $dt_to);
-$stmt->execute();
-$sold_products = $stmt->get_result();
+$sold_products = revenueSplitProductSales($conn, $dt_from, $dt_to);
 $product_sales = ['bakery' => [], 'cafe' => []];
 while ($row = $sold_products->fetch_assoc()) {
     foreach (array_keys($product_sales) as $area) {

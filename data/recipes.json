@@ -1000,15 +1000,24 @@
                     "name": "Cam tươi",
                     "amount": "180",
                     "unit": "ml",
-                    "sort_order": 1
+                    "sort_order": 1,
+                    "cost_source_key": "982a9c486425474ded6c9e3627a04e91dd5ba9731e35af7c258e1c4846903b72",
+                    "cost_line_instance": 1
                 },
                 {
+                    "amount": "20",
+                    "unit": "ml",
                     "name": "Mật ong",
-                    "amount": "15-20",
-                    "unit": "gr",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_source_key": "2b919ac36b5a0cb6e99c168cf80bd1e9d5b378171ff13f5cb72d81ff25f32a63",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "15-20",
+                        "unit": "gr"
+                    }
                 }
-            ]
+            ],
+            "updated_at": "2026-12-08T13:59:29+07:00"
         },
         "chanh-day": {
             "name": "CHANH DÂY",
@@ -1024,27 +1033,44 @@
                     "name": "Chanh dây tươi",
                     "amount": "1",
                     "unit": "trái",
-                    "sort_order": 1
+                    "sort_order": 1,
+                    "cost_source_key": "ca6c5249205b9b677b67ce99f5e4f0397374b23f12c19b974bfa26c608f6d2ec",
+                    "cost_line_instance": 1
                 },
                 {
-                    "name": "Cốt chanh dây",
                     "amount": "30",
-                    "unit": "gr",
-                    "sort_order": 2
+                    "unit": "ml",
+                    "name": "Cốt chanh dây",
+                    "sort_order": 2,
+                    "cost_source_key": "698692bd62dc6ba887b783eb6a28cf170a67a60c9edb0991cff7e1aacca43826",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "30",
+                        "unit": "gr"
+                    }
                 },
                 {
                     "name": "Nước lọc",
                     "amount": "120",
                     "unit": "ml",
-                    "sort_order": 3
+                    "sort_order": 3,
+                    "cost_source_key": "bd7cce5f73e8c2c0f81746e377da1ab3902f56bc3db2dca012c1c02f3aa937aa",
+                    "cost_line_instance": 1
                 },
                 {
+                    "amount": "20",
+                    "unit": "ml",
                     "name": "Đường",
-                    "amount": "15-20",
-                    "unit": "gr",
-                    "sort_order": 4
+                    "sort_order": 4,
+                    "cost_source_key": "99308f26b8bda15b857786c088428562d7387ee72776d11d79a754af4d3671a9",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "15-20",
+                        "unit": "gr"
+                    }
                 }
-            ]
+            ],
+            "updated_at": "2026-12-08T14:00:32+07:00"
         },
         "sua-olong-rang": {
             "name": "SỮA OLONG RANG",
@@ -1129,12 +1155,16 @@
                     }
                 },
                 {
-                    "name": "Cốt chanh",
                     "amount": "10",
-                    "unit": "gr",
+                    "unit": "ml",
+                    "name": "Cốt chanh",
                     "sort_order": 2,
                     "cost_source_key": "c97371da15bfa5871a0f29b55cd408522d74312c989b4a628e6765ecc7b3cafd",
-                    "cost_line_instance": 1
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "10",
+                        "unit": "gr"
+                    }
                 },
                 {
                     "amount": "20",
@@ -1177,72 +1207,71 @@
                 "sheet": "ĐỒ UỐNG",
                 "row": 113
             },
-            "updated_at": "2026-12-07T17:06:40+07:00"
+            "updated_at": "2026-12-08T14:07:11+07:00"
         },
         "tra-dao-quan-cam": {
             "name": "TRÀ ĐÀO QUẬN CAM",
             "type": "drink",
             "category": "TRÀ",
-            "instructions": "- Ép cam\n->Cho toàn bộ nguyên liệu + đường (tùy độ chua của cam)  ly to sọc dọc, dùng máy đánh đều tạo bọt -> nếm lại\n-> đá, decor:1 lát cam mỏng + lá húng lũi",
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 118
-            },
+            "instructions": "- Ép cam\r\n->Cho toàn bộ nguyên liệu + đường (tùy độ chua của cam)  ly to sọc dọc, dùng máy đánh đều tạo bọt -> nếm lại\r\n-> đá, decor:1 lát cam mỏng + lá húng lũi",
             "ingredients": [
                 {
-                    "name": "Trà đào",
+                    "name": "Cốt trà lài Labon",
                     "amount": "100",
                     "unit": "ml",
                     "sort_order": 1,
-                    "cost_source_key": "66cf50c0506312fba55331cfafab326391bdc33bfc7e1f52f8198678dbac4f72",
-                    "cost_line_instance": 1
+                    "cost_source": "base:material-d589c639"
                 },
                 {
                     "name": "Cam tươi",
                     "amount": "50",
                     "unit": "ml",
                     "sort_order": 2,
-                    "cost_source_key": "cbc110265dd77670e7f9a0d41abdcacc98b6c8602eeb1cfa4839e233201cff0a",
-                    "cost_line_instance": 1
+                    "cost_line_instance": 1,
+                    "cost_source_key": "cbc110265dd77670e7f9a0d41abdcacc98b6c8602eeb1cfa4839e233201cff0a"
                 },
                 {
                     "name": "Syrup đào",
                     "amount": "10",
                     "unit": "ml",
                     "sort_order": 3,
-                    "cost_source_key": "d3dea1839a6635f605a91823fee5edcbaba18f90f2ea469965a56d79c73c805f",
-                    "cost_line_instance": 1
+                    "cost_line_instance": 1,
+                    "cost_source_key": "d3dea1839a6635f605a91823fee5edcbaba18f90f2ea469965a56d79c73c805f"
                 },
                 {
                     "name": "Mứt đào",
                     "amount": "20",
                     "unit": "gr",
                     "sort_order": 4,
-                    "cost_source_key": "f8ab4a21d730c36b3bd8e01d1757bc2edcc98b1161b7c833b59764136d8fd2af",
-                    "cost_line_instance": 1
+                    "cost_line_instance": 1,
+                    "cost_source_key": "f8ab4a21d730c36b3bd8e01d1757bc2edcc98b1161b7c833b59764136d8fd2af"
                 },
                 {
+                    "name": "Bột đào",
                     "amount": "0.5",
                     "unit": "gói",
-                    "name": "Bột đào",
                     "sort_order": 5,
-                    "cost_source_key": "cae11a40c13ddfda543fbcccf8c5fa0511b7b1a1b652c1f176f5d9b37040e92a",
-                    "cost_line_instance": 1,
                     "cost_measure_before_edit": {
                         "amount": "6",
                         "unit": "gr"
-                    }
+                    },
+                    "cost_line_instance": 1,
+                    "cost_source_key": "cae11a40c13ddfda543fbcccf8c5fa0511b7b1a1b652c1f176f5d9b37040e92a"
                 },
                 {
                     "name": "Chanh + muối",
                     "amount": "Một xíu",
                     "unit": "",
                     "sort_order": 6,
-                    "cost_source_key": "b557eab1220a5f970586f5fb7c126f0f06e4d7fc0612f17ca35fdf4634483820",
-                    "cost_line_instance": 1
+                    "cost_line_instance": 1,
+                    "cost_source_key": "b557eab1220a5f970586f5fb7c126f0f06e4d7fc0612f17ca35fdf4634483820"
                 }
             ],
-            "updated_at": "2026-12-07T17:10:03+07:00"
+            "source": {
+                "sheet": "ĐỒ UỐNG",
+                "row": 118
+            },
+            "updated_at": "2026-12-08T13:56:13+07:00"
         },
         "tra-olong-kem-trung": {
             "name": "TRÀ OLONG KEM TRỨNG",
@@ -1318,30 +1347,43 @@
             },
             "ingredients": [
                 {
-                    "name": "Sữa chua",
                     "amount": "2",
-                    "unit": "hộp",
-                    "sort_order": 1
+                    "unit": "hủ",
+                    "name": "Sữa chua",
+                    "sort_order": 1,
+                    "cost_source_key": "04264c5a2f6de2f28965b997e1e1b385f3e30010bf1fcba534275ef54981931a",
+                    "cost_line_instance": 1,
+                    "cost_measure_before_edit": {
+                        "amount": "2",
+                        "unit": "hộp"
+                    }
                 },
                 {
                     "name": "Hạt điều",
                     "amount": "5",
                     "unit": "gr",
-                    "sort_order": 2
+                    "sort_order": 2,
+                    "cost_source_key": "f0300151ca00d54083858e36ef4b4ff7cf79157cf5b4ecd0fb42c72a10e274dd",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Óc chó",
                     "amount": "5",
                     "unit": "gr",
-                    "sort_order": 3
+                    "sort_order": 3,
+                    "cost_source_key": "684652c88ded833efdd65f23cac2c2c2c3f9de9d7db6cdecc0da774c14865505",
+                    "cost_line_instance": 1
                 },
                 {
                     "name": "Ngũ cốc",
                     "amount": "10",
                     "unit": "gr",
-                    "sort_order": 4
+                    "sort_order": 4,
+                    "cost_source_key": "f38a6a1fa3d342aa12ca5fc727c9c5188c7c7fbc9f13eaf8e80a89ea4387ce4a",
+                    "cost_line_instance": 1
                 }
-            ]
+            ],
+            "updated_at": "2026-12-08T14:08:37+07:00"
         },
         "sua-chua-chanh-day-viet-quat-dau-tam-co-da": {
             "name": "SỮA CHUA CHANH DÂY / VIỆT QUẤT / DÂU TẰM (CÓ ĐÁ)",
@@ -1585,60 +1627,6 @@
                 "row": 148
             },
             "updated_at": "2026-12-06T12:17:43+01:00"
-        },
-        "cot-tra-dao": {
-            "name": "CỐT TRÀ ĐÀO",
-            "type": "base",
-            "category": "NGUYÊN LIỆU",
-            "instructions": "4 gói trà vào ấm trà thủy tinh + 1 lít nước sôi",
-            "ingredients": [
-                {
-                    "name": "Trà đào Cozy",
-                    "amount": "4",
-                    "unit": "gói",
-                    "sort_order": 1,
-                    "cost_source": "purchase:f4f28dd1a7e0f1f026e496b7f0f6bbcb0251e58d782ddc0abfec0b54730279a7",
-                    "purchase_conversion": {
-                        "purchase_unit": "hộp",
-                        "quantity": "25",
-                        "recipe_unit": "gói"
-                    }
-                }
-            ],
-            "yield": {
-                "quantity": "1",
-                "unit": "l"
-            },
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 149
-            },
-            "updated_at": "2026-12-07T09:57:13+01:00"
-        },
-        "cot-hong-tra": {
-            "name": "CỐT HỒNG TRÀ",
-            "type": "base",
-            "category": "NGUYÊN LIỆU",
-            "instructions": "4 gói trà vào ấm trà thủy tinh + 1 lít nước sôi",
-            "ingredients": [
-                {
-                    "name": "Hồng trà Cozy",
-                    "amount": "4",
-                    "unit": "gói",
-                    "sort_order": 1,
-                    "cost_source": "purchase:c319000296ce2e70f840afbf9ae2af7bc9dee4830f1afdc1224ccacd024bb859",
-                    "purchase_conversion": {
-                        "purchase_unit": "hộp",
-                        "quantity": "25",
-                        "recipe_unit": "gói"
-                    }
-                }
-            ],
-            "source": {
-                "sheet": "ĐỒ UỐNG",
-                "row": 150
-            },
-            "updated_at": "2026-12-06T12:18:21+01:00"
         },
         "mut-dao": {
             "name": "MỨT ĐÀO",
@@ -2318,6 +2306,30 @@
                 }
             ],
             "updated_at": "2026-11-15T09:08:17+07:00"
+        },
+        "material-d589c639": {
+            "name": "Cốt trà lài Labon",
+            "type": "base",
+            "category": "NGUYÊN LIỆU",
+            "instructions": "30gr trà ủ với 1000ml nước 80 độ trong vòng 8 phút, lược trà cho thêm 200gr đá viên . Cốt trà bảo quản trong tủ lạnh từ 2-3 ngày",
+            "ingredients": [
+                {
+                    "name": "Trà LaBon",
+                    "amount": "30",
+                    "unit": "G",
+                    "sort_order": 1,
+                    "cost_source": "purchase:9ce5ca04e5ba5c2a76cad0e5a38a382188174f07c02a0214aa89d3464eddd81f"
+                }
+            ],
+            "yield": {
+                "quantity": "1",
+                "unit": "l"
+            },
+            "source": {
+                "sheet": "ADMIN",
+                "row": null
+            },
+            "updated_at": "2026-12-08T03:29:38+01:00"
         }
     },
     "product_map": [
@@ -2832,5 +2844,5 @@
             "variant": ""
         }
     ],
-    "updated_at": "2026-12-07T17:10:03+07:00"
+    "updated_at": "2026-12-08T14:08:37+07:00"
 }

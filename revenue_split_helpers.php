@@ -41,3 +41,44 @@ function revenueSplitHasBakerySql(
     )";
 }
 
+/** Sales by product, with order discounts distributed across all lines and both areas. */
+function revenueSplitProductSales(mysqli $db, string $from, string $until): mysqli_result
+{
+    $bakeryGross = revenueSplitBakeryGrossSql('oi', 'p', 'c');
+    $stmt = $db->prepare("
+        SELECT product_id, name,
+               SUM(CASE WHEN bakery_gross>0 OR (line_gross=0 AND is_bakery) THEN qty ELSE 0 END) bakery_qty,
+               SUM(CASE WHEN line_gross>bakery_gross OR (line_gross=0 AND NOT is_bakery) THEN qty ELSE 0 END) cafe_qty,
+               SUM(bakery_gross - COALESCE(bakery_gross*order_discount/NULLIF(order_gross,0),0)) bakery_revenue,
+               SUM((line_gross-bakery_gross) - COALESCE((line_gross-bakery_gross)*order_discount/NULLIF(order_gross,0),0)) cafe_revenue
+        FROM (
+            SELECT oi.product_id, COALESCE(p.name, CONCAT('Món #', oi.product_id)) name, oi.qty,
+                   oi.qty*oi.unit_price line_gross,
+                   LEAST(oi.qty*oi.unit_price, GREATEST(0, ($bakeryGross))) bakery_gross,
+                   COALESCE(LOWER(TRIM(c.name))='bakery',0) is_bakery,
+                   totals.order_gross,
+                   LEAST(totals.order_gross, COALESCE(o.discount_amount,0)) order_discount
+            FROM orders o
+            JOIN order_items oi ON oi.order_id=o.id
+            LEFT JOIN products p ON p.id=oi.product_id
+            LEFT JOIN categories c ON c.id=p.category_id
+            JOIN (
+                SELECT oi.order_id, SUM(oi.qty*oi.unit_price) order_gross
+                FROM orders paid JOIN order_items oi ON oi.order_id=paid.id
+                WHERE paid.status='paid' AND paid.paid_at BETWEEN ? AND ?
+                GROUP BY oi.order_id
+            ) totals ON totals.order_id=o.id
+            WHERE o.status='paid' AND o.paid_at BETWEEN ? AND ?
+        ) item_sales
+        GROUP BY product_id, name
+        ORDER BY name, product_id
+    ");
+    try {
+        $stmt->bind_param('ssss', $from, $until, $from, $until);
+        $stmt->execute();
+        return $stmt->get_result();
+    } finally {
+        $stmt->close();
+    }
+}
+

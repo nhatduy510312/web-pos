@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/site/admin-auth.php';
 require_once __DIR__ . '/cafe_cost_helpers.php';
+require_once __DIR__ . '/site/cafe-cost-analytics.php';
 date_default_timezone_set(getenv('POS_TIMEZONE') ?: 'Asia/Ho_Chi_Minh');
 
 function cafeCostH($value): string
@@ -8,9 +9,9 @@ function cafeCostH($value): string
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function cafeCostPercent(?float $cost, float $sellingPrice): string
+function cafeCostPercent(?float $numerator, float $denominator): string
 {
-    return $cost === null || $sellingPrice <= 0 ? '—' : number_format(100 * $cost / $sellingPrice, 2, ',', '.') . '%';
+    return $numerator === null || $denominator <= 0 ? '—' : number_format(100 * $numerator / $denominator, 2, ',', '.') . '%';
 }
 
 function cafeCostYieldForm(string $selectionField, $selectionValue, string $overrideKey, string $lineKey = '', string $unit = '', ?string $quantity = null): void
@@ -42,6 +43,11 @@ function cafeCostYieldForm(string $selectionField, $selectionValue, string $over
 
 $db = $websiteDb;
 $today = date('Y-m-d');
+$salesPeriods = ['7d' => '7 ngày', '30d' => '30 ngày', 'month' => 'Tháng này', 'last_month' => 'Tháng trước'];
+$requestedPeriod = $_GET['sales_period'] ?? '';
+$salesPeriod = is_string($requestedPeriod) && isset($salesPeriods[$requestedPeriod]) ? $requestedPeriod : '30d';
+$salesQuery = $salesPeriod === '30d' ? [] : ['sales_period' => $salesPeriod];
+[$salesFrom, $salesTo] = cafeCostSalesDates($today, $salesPeriod);
 $statusLabels = ['auto' => 'Tự tính', 'lines' => 'Theo từng dòng', 'manual' => 'Nhập tay', 'missing' => 'Thiếu dữ liệu'];
 $statusClasses = ['auto' => 'badge-green', 'lines' => 'badge-blue', 'manual' => 'badge-blue', 'missing' => 'badge-yellow'];
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -56,6 +62,7 @@ $warnings = [];
 $products = [];
 $purchases = [];
 $purchaseLookup = [];
+$priceChanges = [];
 $rawIngredients = null;
 $overrides = [];
 $links = [];
@@ -70,7 +77,7 @@ try {
         "SELECT p.id, p.name, p.price, p.bakery_revenue_amount, COALESCE(c.id, 0) AS category_id, c.name AS category_name
          FROM products p LEFT JOIN categories c ON c.id = p.category_id
          WHERE p.status = 1
-           AND COALESCE(LOWER(TRIM(c.name)), '') NOT IN ('bakery', 'croissant / cookie')
+           AND COALESCE(LOWER(TRIM(c.name)), '') NOT IN ('bakery', 'croissant / cookie', 'thêm', 'combo')
            AND (COALESCE(p.bakery_revenue_amount, 0) = 0 OR p.bakery_revenue_amount < p.price)
          ORDER BY c.name, p.sort_order, p.name, p.id"
     );
@@ -84,10 +91,25 @@ try {
 }
 
 try {
+    $packageSizes = cafeCostPackageSizes($db);
+    $lineRows = $db->query('SELECT product_id, ingredient_line_key, amount FROM cafe_product_ingredient_costs');
+    while ($row = $lineRows->fetch_assoc()) {
+        $lineCosts[(int)$row['product_id']][$row['ingredient_line_key']] = $row['amount'];
+    }
+    $ingredientStorageReady = true;
+} catch (mysqli_sql_exception $exception) {
+    error_log('Cafe cost ingredient storage: ' . $exception->getMessage());
+    $warnings[] = $exception->getCode() === 1146
+        ? 'Chạy migration_cafe_cost_ingredients.sql để lưu cost từng dòng và khối lượng đóng gói.'
+        : 'Chưa đọc được cost từng dòng và khối lượng đóng gói đã lưu.';
+}
+
+try {
     $rawIngredients = cafeRawIngredients($db);
-    $purchaseData = cafeCostLatestPurchases($db, $today, $rawIngredients !== null);
+    $purchaseData = cafeCostLatestPurchases($db, $today, $rawIngredients !== null, $isPost ? null : $packageSizes);
     $purchases = $purchaseData['options'];
     $purchaseLookup = $purchaseData['lookup'];
+    $priceChanges = $purchaseData['price_changes'];
 } catch (mysqli_sql_exception $exception) {
     error_log('Cafe cost purchases: ' . $exception->getMessage());
     $warnings[] = 'Chưa đọc được các khoản mua trong Báo cáo tiền chi.';
@@ -103,20 +125,6 @@ try {
     $warnings[] = $exception->getCode() === 1146
         ? 'Chạy migration_cafe_cost.sql để bật lưu cost nhập tay và liên kết giá.'
         : 'Chưa đọc được cost nhập tay và liên kết giá đã lưu.';
-}
-
-try {
-    $packageSizes = cafeCostPackageSizes($db);
-    $lineRows = $db->query('SELECT product_id, ingredient_line_key, amount FROM cafe_product_ingredient_costs');
-    while ($row = $lineRows->fetch_assoc()) {
-        $lineCosts[(int)$row['product_id']][$row['ingredient_line_key']] = $row['amount'];
-    }
-    $ingredientStorageReady = true;
-} catch (mysqli_sql_exception $exception) {
-    error_log('Cafe cost ingredient storage: ' . $exception->getMessage());
-    $warnings[] = $exception->getCode() === 1146
-        ? 'Chạy migration_cafe_cost_ingredients.sql để lưu cost từng dòng và khối lượng đóng gói.'
-        : 'Chưa đọc được cost từng dòng và khối lượng đóng gói đã lưu.';
 }
 
 try {
@@ -351,15 +359,20 @@ if ($isPost && $error === '') {
                     if (!isset($line['packageUnits'][$unit]) || (float)$quantity <= 0) {
                         throw new InvalidArgumentException('Nhập số lượng quy đổi lớn hơn 0 và chọn đúng đơn vị.');
                     }
+                    [$dimension] = cafeCostUnit($unit);
                     $stmt = $db->prepare(
-                        'INSERT INTO cafe_purchase_package_sizes (purchase_source, purchase_id, quantity, unit) VALUES (?, ?, ?, ?)
+                        'INSERT INTO cafe_purchase_package_sizes (purchase_source, purchase_id, dimension, quantity, unit) VALUES (?, ?, ?, ?, ?)
                          ON DUPLICATE KEY UPDATE quantity=VALUES(quantity), unit=VALUES(unit)'
                     );
-                    $stmt->bind_param('ssss', $source, $purchaseId, $quantity, $unit);
+                    $stmt->bind_param('sssss', $source, $purchaseId, $dimension, $quantity, $unit);
                     $saved = 'package';
                 } else {
-                    $stmt = $db->prepare('DELETE FROM cafe_purchase_package_sizes WHERE purchase_source = ? AND purchase_id = ?');
-                    $stmt->bind_param('ss', $source, $purchaseId);
+                    $dimension = cafeCostUnit($line['package']['unit'] ?? '')[0] ?? null;
+                    if ($dimension === null || $dimension !== ($_POST['package_dimension'] ?? null)) {
+                        throw new InvalidArgumentException('Quy đổi đã thay đổi. Mở lại món rồi bỏ quy đổi.');
+                    }
+                    $stmt = $db->prepare('DELETE FROM cafe_purchase_package_sizes WHERE purchase_source = ? AND purchase_id = ? AND dimension = ?');
+                    $stmt->bind_param('sss', $source, $purchaseId, $dimension);
                     $saved = 'package_cleared';
                 }
             }
@@ -369,7 +382,7 @@ if ($isPost && $error === '') {
         if (!$recipeEdit) {
             $stmt->execute();
         }
-        header('Location: cafe_cost.php?' . http_build_query($selectionQuery + ['saved' => $saved]) . '#cost-detail', true, 303);
+        header('Location: cafe_cost.php?' . http_build_query($salesQuery + $selectionQuery + ['saved' => $saved]) . '#cost-detail', true, 303);
         exit;
     } catch (InvalidArgumentException $exception) {
         http_response_code(422);
@@ -377,8 +390,8 @@ if ($isPost && $error === '') {
     } catch (Throwable $exception) {
         error_log('Cafe cost update: ' . $exception->getMessage());
         http_response_code(503);
-        $error = $action === 'save_package' && $exception instanceof mysqli_sql_exception && in_array($exception->getCode(), [1366, 1406], true)
-            ? 'Chạy migration_cafe_cost_purchase_units.sql để lưu đơn vị quy đổi này.'
+        $error = in_array($action, ['save_package', 'clear_package'], true) && $exception instanceof mysqli_sql_exception && $exception->getCode() === 1054
+            ? 'Chạy migration_cafe_cost_package_dimensions.sql để lưu quy đổi theo từng loại đơn vị.'
             : 'Chưa lưu được thay đổi. Vui lòng thử lại.';
     }
 }
@@ -424,6 +437,10 @@ if ($selectedProduct && $sharedVariant === null) {
     }
 }
 $menuGroups = [];
+$menuWithCost = 0;
+$menuCostSum = 0.0;
+$costsForSales = [];
+$usedPurchaseSeries = [];
 foreach ($products as $id => $product) {
     $active = $selectedProduct && $id === $selectedId;
     $manualCost = $overrides[$id]['amount'] ?? null;
@@ -433,6 +450,7 @@ foreach ($products as $id => $product) {
         foreach ($sharedLabels as $variant => $label) {
             $isCurrent = $active && $sharedVariant === $variant;
             $calculated = $isCurrent ? $selected : cafeCostCalculate($catalog, $product, $costContext, $lineCosts[$id] ?? [], $label);
+            $usedPurchaseSeries += $calculated['purchase_series'] ?? [];
             $variantCosts[$label] = $manualCost ?? $calculated['cost'];
             $hasManualLines = $hasManualLines || $calculated['has_manual_lines'];
             if ($active) {
@@ -443,15 +461,48 @@ foreach ($products as $id => $product) {
         $missing = in_array(null, $variantCosts, true);
     } else {
         $calculated = $active ? $selected : cafeCostCalculate($catalog, $product, $costContext, $lineCosts[$id] ?? []);
+        $usedPurchaseSeries += $calculated['purchase_series'] ?? [];
         $cost = $manualCost ?? $calculated['cost'];
         $hasManualLines = $calculated['has_manual_lines'];
         $missing = $cost === null;
     }
     $status = $manualCost !== null ? 'manual' : ($missing ? 'missing' : ($hasManualLines ? 'lines' : 'auto'));
     $categoryId = (int)$product['category_id'];
-    $menuGroups[$categoryId] ??= ['name' => $product['category_name'] ?: 'Chưa phân loại', 'rows' => []];
-    $menuGroups[$categoryId]['rows'][] = compact('id', 'product', 'cost', 'status', 'variantCosts');
+    $sellingPrice = (float)$product['price'] - (float)$product['bakery_revenue_amount'];
+    $menuGroups[$categoryId] ??= ['name' => $product['category_name'] ?: 'Chưa phân loại', 'rows' => [],
+        'withCost' => 0, 'costSum' => 0.0, 'withRatio' => 0, 'ratioSum' => 0.0];
+    $menuGroups[$categoryId]['rows'][] = compact('id', 'product', 'cost', 'status', 'variantCosts', 'sellingPrice');
+    $productCost = $missing ? null : ($variantCosts ? array_sum($variantCosts) / count($variantCosts) : (float)$cost);
+    $costsForSales[$id] = ['cost' => $productCost,
+        'estimated' => $productCost !== null && $variantCosts && min($variantCosts) != max($variantCosts)];
+    if (!$missing) {
+        $menuWithCost++;
+        $menuCostSum += $productCost;
+        $menuGroups[$categoryId]['withCost']++;
+        $menuGroups[$categoryId]['costSum'] += $productCost;
+        if ($sellingPrice > 0) {
+            $menuGroups[$categoryId]['withRatio']++;
+            $menuGroups[$categoryId]['ratioSum'] += $productCost / $sellingPrice;
+        }
+    }
 }
+$menuTotal = count($products);
+$salesAnalysis = null;
+try {
+    $salesAnalysis = cafeCostSalesAnalysis($db, $products, $costsForSales, $salesFrom, $salesTo);
+} catch (mysqli_sql_exception $exception) {
+    error_log('Cafe cost sales analytics: ' . $exception->getMessage());
+}
+$priceRises = [];
+foreach (array_intersect_key($priceChanges, $usedPurchaseSeries) as $series => $change) {
+    $current = $change['current'];
+    $lot = $current['source'] . ':' . $current['id'];
+    $rawId = str_starts_with($series, 'raw:') ? (int)substr($series, 4) : null;
+    if (!isset($priceRises[$lot]) || $rawId !== null) {
+        $priceRises[$lot] = $change + ['name' => $rawIngredients[$rawId]['name'] ?? $current['item_name']];
+    }
+}
+usort($priceRises, static fn (array $a, array $b): int => ($b['increase'] <=> $a['increase']) ?: strcmp($a['name'], $b['name']));
 ?>
 <!doctype html>
 <html lang="vi">
@@ -493,7 +544,33 @@ foreach ($products as $id => $product) {
 .cost-variant-summary [aria-current="true"] { background:var(--p-lt); border-color:var(--p); }
 .cost-meta { margin:8px 0; }
 .cost-manual { margin-top:16px; }
+.cost-overview { margin-bottom:18px; }
+.cost-overview .section-title { margin-bottom:10px; }
+.page-content .cost-overview .stats-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.cost-overview .tbl-wrap { margin-top:12px; }
+.cost-overview-table th[scope="row"] { padding:10px 14px; text-align:left; border-bottom:1px solid var(--s100); }
+.cost-overview-table tbody tr:last-child th { border-bottom:0; }
+.cost-overview-table .overview-number { text-align:right; white-space:nowrap; }
+.cost-insights { margin-bottom:20px; scroll-margin-top:calc(var(--pos-nav-height, 64px) + 12px); }
+.cost-insights-header, .cost-insights-periods { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.cost-insights-header { justify-content:space-between; margin-bottom:12px; }
+.page-content .cost-insights .stats-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.cost-insights-table { margin-top:10px; }
+.cost-insights-table summary { cursor:pointer; font-weight:700; }
+.cost-insights-table .tbl-wrap { margin-top:8px; }
+.cost-insights-priorities { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); align-items:start; gap:12px; }
+.cost-insights-priorities > .card { margin-top:12px; }
+.cost-insights-priorities th[scope="col"] { white-space:normal; }
+@media screen and (max-width:900px) {
+  .page-content .cost-insights .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.cost-category-heading { scroll-margin-top:calc(var(--pos-nav-height, 64px) + 12px); }
 .cost-category-heading > th { padding:9px 14px; text-align:left; background:var(--p-lt); color:var(--p); font-weight:750; }
+@media screen and (max-width:600px) {
+  .page-content .cost-overview .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cost-overview .stat-card:last-child { grid-column:1 / -1; }
+  .cost-overview-table th[scope="col"] { white-space:normal; }
+}
 @media screen and (max-width:900px) {
   #cost-menu-table[data-pos-ready] > tbody > .cost-category-heading[data-pos-record] { border:0; padding:0; box-shadow:none; }
   #cost-menu-table[data-pos-ready] > tbody > .cost-category-heading > th { padding:9px 14px; border-radius:var(--r-sm); }
@@ -509,7 +586,10 @@ foreach ($products as $id => $product) {
       <h1>Tính cost Cafe</h1>
       <p>Chi phí nguyên liệu mỗi phần, theo giá mua mới nhất có trong Báo cáo tiền chi.</p>
     </div>
-    <a class="btn btn-secondary" href="expense_report.php">Báo cáo tiền chi</a>
+    <div class="cost-insights-periods">
+      <a class="btn btn-secondary" href="#cost-menu-table">Danh sách món</a>
+      <a class="btn btn-secondary" href="expense_report.php">Báo cáo tiền chi</a>
+    </div>
   </header>
 
   <?php foreach ($warnings as $warning): ?>
@@ -518,6 +598,47 @@ foreach ($products as $id => $product) {
   <?php if ($error !== '' && !$selected): ?>
   <div class="alert alert-err cost-notice" role="alert"><?= cafeCostH($error) ?></div>
   <?php endif; ?>
+
+  <?php if ($products || $error === ''): ?>
+  <section class="cost-overview" aria-labelledby="cost-overview-title">
+    <h2 class="section-title" id="cost-overview-title">Tổng hợp cost Cafe</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Tổng số món</div>
+        <div class="stat-value"><?= $menuTotal ?></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Món đã đủ cost</div>
+        <div class="stat-value c-green"><?= $menuWithCost ?></div>
+        <div class="stat-sub"><?= $menuTotal - $menuWithCost ?> món còn thiếu cost</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cost trung bình toàn menu</div>
+        <div class="stat-value money"><?= $menuWithCost > 0 ? cafeCostMoney($menuCostSum / $menuWithCost) : '—' ?></div>
+        <div class="stat-sub">Tính trên món đã đủ cost</div>
+      </div>
+    </div>
+    <?php if ($menuGroups): ?>
+    <p class="cost-meta text-muted text-sm">Mỗi mã món có trọng số như nhau. Với một mã dùng chung cho Nóng và Đá, lấy trung bình hai phiên bản khi cả hai đã có cost. Tỷ lệ trung bình tính trên các món đủ cost và có giá bán phần Cafe lớn hơn 0.</p>
+    <div class="tbl-wrap">
+      <table class="tbl cost-overview-table" aria-label="Cost trung bình theo danh mục">
+        <thead><tr><th scope="col">Danh mục</th><th scope="col" class="overview-number">Đủ cost / Tổng món</th><th scope="col" class="overview-number">Cost trung bình</th><th scope="col" class="overview-number">Cost / Giá bán trung bình</th></tr></thead>
+        <tbody>
+          <?php foreach ($menuGroups as $categoryId => $group): ?>
+          <tr>
+            <th scope="row"><a href="#cost-category-<?= $categoryId ?>"><?= cafeCostH($group['name']) ?></a></th>
+            <td class="overview-number money"><?= $group['withCost'] ?> / <?= count($group['rows']) ?></td>
+            <td class="overview-number money"><?= $group['withCost'] > 0 ? cafeCostMoney($group['costSum'] / $group['withCost']) : '—' ?></td>
+            <td class="overview-number money"><?= cafeCostPercent($group['ratioSum'], $group['withRatio']) ?></td>
+          </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
+  <?php require __DIR__ . '/site/cafe-cost-analytics-panel.php'; ?>
 
   <?php $detailHtml = ''; if ($selected): ob_start(); ?>
   <section class="card cost-detail" id="cost-detail" aria-labelledby="cost-detail-title">
@@ -551,7 +672,7 @@ foreach ($products as $id => $product) {
         <?php if ($variantSummary): ?>
         <nav class="cost-variant-summary" aria-label="Cost Nóng và Đá">
           <?php foreach ($variantSummary as $variant): ?>
-          <a href="?<?= cafeCostH(http_build_query($variant['query'])) ?>#cost-detail"<?= isset($variant['query']['cost_variant']) ? ' data-view-cost-variant' : '' ?><?= $variant['active'] ? ' aria-current="true"' : '' ?>>
+          <a href="?<?= cafeCostH(http_build_query($salesQuery + $variant['query'])) ?>#cost-detail"<?= isset($variant['query']['cost_variant']) ? ' data-view-cost-variant' : '' ?><?= $variant['active'] ? ' aria-current="true"' : '' ?>>
             <span class="text-sm">Cost <?= cafeCostH($variant['label']) ?></span>
             <strong class="money"><?= $variant['cost'] !== null ? cafeCostMoney((float)$variant['cost']) : 'Chưa có cost' ?></strong>
           </a>
@@ -603,7 +724,7 @@ foreach ($products as $id => $product) {
               <?php endif; ?>
               <?php if ($line['base'] !== null): $base = $line['base']; ?>
               <?php if ($base['name'] !== null): ?>
-              <a class="fw-600" href="?<?= cafeCostH(http_build_query(['base' => $base['code']])) ?>#cost-detail"><?= cafeCostH($base['name']) ?></a>
+              <a class="fw-600" href="?<?= cafeCostH(http_build_query($salesQuery + ['base' => $base['code']])) ?>#cost-detail"><?= cafeCostH($base['name']) ?></a>
               <div class="text-sm text-muted">
                 Mẻ sơ chế
                 <?php if ($base['cost'] !== null): ?>
@@ -632,17 +753,26 @@ foreach ($products as $id => $product) {
               $packageLabel = $countUnit !== null
                   ? 'Số ' . $countUnit . ($line['packageWholePurchase'] ? ' trong cả khoản mua' : ' trong 1 ' . $purchase['unit'])
                   : ($line['packageWholePurchase'] ? 'Khối lượng hoặc thể tích cả khoản mua' : 'Khối lượng hoặc thể tích mỗi ' . $purchase['unit']);
-              $savedUnit = $line['package']['unit'] ?? null;
-              $selectedUnit = isset($packageUnits[$savedUnit]) ? $savedUnit : $countUnit;
+              $savedUnit = cafeCostUnit($line['package']['unit'] ?? '');
+              $selectedUnit = $countUnit;
+              foreach ($packageUnits as $unit => $label) {
+                  if ($savedUnit === cafeCostUnit($unit)) {
+                      $selectedUnit = $unit;
+                      break;
+                  }
+              }
               ?>
               <form method="post">
                 <?= csrf_field() ?>
                 <input type="hidden" name="<?= $selectionField ?>" value="<?= cafeCostH($selectionValue) ?>">
                 <input type="hidden" name="line_key" value="<?= $line['lineKey'] ?>">
                 <input type="hidden" name="purchase_record" value="<?= cafeCostH($purchase['source'] . ':' . $purchase['id']) ?>">
+                <?php if ($savedUnit !== null): ?>
+                <input type="hidden" name="package_dimension" value="<?= cafeCostH($savedUnit[0]) ?>">
+                <?php endif; ?>
                 <label class="form-label mt-8" for="package-<?= $line['lineKey'] ?>"><?= cafeCostH($packageLabel) ?></label>
                 <div class="cost-inline-form">
-                  <input class="form-input" type="text" id="package-<?= $line['lineKey'] ?>" name="quantity" inputmode="decimal" maxlength="16" placeholder="Số lượng" required value="<?= isset($packageUnits[$savedUnit]) ? cafeCostH(rtrim(rtrim($line['package']['quantity'], '0'), '.')) : '' ?>">
+                  <input class="form-input" type="text" id="package-<?= $line['lineKey'] ?>" name="quantity" inputmode="decimal" maxlength="16" placeholder="Số lượng" required value="<?= $savedUnit !== null ? cafeCostH(rtrim(rtrim($line['package']['quantity'], '0'), '.')) : '' ?>">
                   <select class="form-select" name="unit" aria-label="Đơn vị quy đổi" required>
                     <option value="">Đơn vị</option>
                     <?php foreach ($packageUnits as $unit => $label): ?>
@@ -811,13 +941,13 @@ foreach ($products as $id => $product) {
         <tr><td colspan="6" class="empty-state">Không có món phù hợp.</td></tr>
       </tbody>
       <?php endif; ?>
-      <?php foreach ($menuGroups as $group): ?>
+      <?php foreach ($menuGroups as $categoryId => $group): ?>
       <tbody>
-        <tr class="cost-category-heading"><th colspan="6" scope="rowgroup"><?= cafeCostH($group['name']) ?></th></tr>
+        <tr class="cost-category-heading" id="cost-category-<?= $categoryId ?>"><th colspan="6" scope="rowgroup"><?= cafeCostH($group['name']) ?></th></tr>
         <?php foreach ($group['rows'] as $row):
             $product = $row['product'];
             $open = $selectedProduct && $row['id'] === $selectedId;
-            $sellingPrice = (float)$product['price'] - (float)$product['bakery_revenue_amount'];
+            $sellingPrice = $row['sellingPrice'];
         ?>
         <tr id="cost-product-<?= $row['id'] ?>">
           <td><strong><?= cafeCostH($product['name']) ?></strong></td>
@@ -841,7 +971,7 @@ foreach ($products as $id => $product) {
             <?php endif; ?>
           </td>
           <td><span class="badge <?= $statusClasses[$row['status']] ?>"><?= $statusLabels[$row['status']] ?></span></td>
-          <td><a class="btn btn-secondary btn-sm" data-view-cost aria-expanded="<?= $open ? 'true' : 'false' ?>" href="?product=<?= $row['id'] ?>#cost-detail"><?= $open ? 'Thu gọn' : 'Xem cost' ?></a></td>
+          <td><a class="btn btn-secondary btn-sm" data-view-cost aria-expanded="<?= $open ? 'true' : 'false' ?>" href="?<?= cafeCostH(http_build_query($salesQuery + ['product' => $row['id']])) ?>#cost-detail"><?= $open ? 'Thu gọn' : 'Xem cost' ?></a></td>
         </tr>
         <?php if ($open): ?>
         <tr class="cost-product-details" data-cost-detail-row><td colspan="6"><?= $detailHtml ?></td></tr>
